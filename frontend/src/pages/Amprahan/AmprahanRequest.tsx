@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Send, ArrowLeft, PackagePlus, ChevronDown, LoaderCircle } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
+import api from '../../services/axios';
+import { isAxiosError } from 'axios';
 import './AmprahanRequest.css';
 
 interface AmprahanItem {
@@ -16,7 +18,7 @@ interface AmprahanItem {
 export default function AmprahanRequest() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { token } = useAuthStore();
+  const { user, login } = useAuthStore();
   const requestContext = location.state as {
     jenisAmprahan?: 'kapal' | 'kendaraan' | 'alat_berat' | 'lainnya';
     kapalId?: string;
@@ -31,6 +33,29 @@ export default function AmprahanRequest() {
     { id: Date.now().toString(), nama_barang: '', link_barang: '', jumlah: '', satuan: '', keterangan: '' }
   ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [username, setUsername] = useState(user?.username || '');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLoggingIn) return;
+    setIsLoggingIn(true);
+    setLoginError('');
+    try {
+      await login(username, password);
+      setPassword('');
+      setNeedsLogin(false);
+    } catch (error) {
+      setLoginError(isAxiosError(error)
+        ? error.response?.data?.message || 'Login gagal. Periksa koneksi dan coba kembali.'
+        : 'Login gagal. Silakan coba kembali.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
 
   const handleAddItem = () => {
     setItems([
@@ -53,6 +78,7 @@ export default function AmprahanRequest() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting || needsLogin) return;
     
     // Validasi
     const invalidItems = items.some(i => !i.nama_barang || !i.jumlah || !i.satuan);
@@ -64,13 +90,7 @@ export default function AmprahanRequest() {
     setIsSubmitting(true);
     
     try {
-      const response = await fetch('/api/amprahan/request', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token || ''}`,
-        },
-        body: JSON.stringify({
+      const { data } = await api.post('/amprahan/request', {
           jenis_amprahan: jenisAmprahan || 'lainnya',
           kapal_id: requestContext?.kapalId || null,
           mobil_id: requestContext?.mobilId || null,
@@ -85,20 +105,18 @@ export default function AmprahanRequest() {
             satuan: i.satuan,
             keterangan: i.keterangan
           }))
-        })
       });
-
-      const data = await response.json();
-      
-      if (response.ok) {
-        alert('Berhasil: ' + data.message);
-        navigate('/amprahan/tanda-terima');
-      } else {
-        alert('Gagal: ' + (data.message || 'Terjadi kesalahan'));
-      }
+      alert('Berhasil: ' + data.message);
+      navigate('/amprahan/tanda-terima');
     } catch (error) {
-      console.error(error);
-      alert('Terjadi kesalahan koneksi saat mengirim permintaan.');
+      if (isAxiosError(error) && error.response?.status === 401) {
+        setNeedsLogin(true);
+        setLoginError('');
+      } else {
+        alert(isAxiosError(error) && error.response
+          ? 'Gagal: ' + (error.response.data?.message || 'Terjadi kesalahan')
+          : 'Terjadi kesalahan koneksi saat mengirim permintaan.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -254,7 +272,7 @@ export default function AmprahanRequest() {
             <button 
               type="submit" 
               className="btn-submit-request"
-              disabled={isSubmitting}
+              disabled={isSubmitting || needsLogin}
             >
               {isSubmitting ? (
                 <>
@@ -270,6 +288,25 @@ export default function AmprahanRequest() {
             </button>
           </div>
         </form>
+        {needsLogin && (
+          <form onSubmit={handleLogin} className="amprahan-login-panel">
+            <p role="alert">Sesi login sudah tidak berlaku. Masuk kembali di bawah ini, lalu tekan Kirim Permintaan. Isian barang Anda tetap tersimpan di halaman ini.</p>
+            <div className="form-group">
+              <label htmlFor="amprahan-username">Username</label>
+              <input id="amprahan-username" className="form-input" autoComplete="username"
+                value={username} onChange={e => setUsername(e.target.value)} required />
+            </div>
+            <div className="form-group">
+              <label htmlFor="amprahan-password">Password</label>
+              <input id="amprahan-password" className="form-input" type="password" autoComplete="current-password"
+                autoFocus value={password} onChange={e => setPassword(e.target.value)} required />
+            </div>
+            {loginError && <p role="alert">{loginError}</p>}
+            <button className="btn-submit-request" type="submit" disabled={isLoggingIn}>
+              {isLoggingIn ? 'Masuk...' : 'Masuk Kembali'}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

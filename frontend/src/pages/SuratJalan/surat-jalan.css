@@ -44,19 +44,11 @@
 .surat-progress.is-complete strong { color:var(--success-color); }
 .surat-notice { margin-top:12px; color:var(--text-secondary); font-size:.75rem; line-height:1.6; }
 .surat-notice.is-error { color:var(--danger-color); }
-.surat-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:5px; margin:24px 0 18px; border:1px solid var(--glass-border); border-radius:14px; background:var(--glass-bg); }
-.surat-tabs button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:10px 8px; border:0; border-radius:10px; background:transparent; color:var(--text-secondary); font:inherit; font-size:.78rem; font-weight:600; cursor:pointer; }
-.surat-tabs button[aria-pressed="true"] { background:#0874d8; color:#fff; box-shadow:0 3px 9px #0070d526; }
-.surat-tabs button:disabled { cursor:wait; opacity:.65; }
-.surat-view-bongkaran .surat-tabs button[aria-pressed="true"] { background:#087f83; }
-.surat-view-banner { display:flex; align-items:center; gap:13px; padding:18px; border:1px solid var(--glass-border); border-radius:15px; background:var(--info-bg); }
+.surat-view-banner { display:flex; align-items:center; gap:13px; padding:18px; margin-top:22px; border:1px solid var(--glass-border); border-radius:15px; background:var(--info-bg); }
 .surat-view-icon { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:12px; background:var(--glass-bg); color:var(--info-color); }
 .surat-view-banner h2 { font-size:.95rem; line-height:1.5; }
 .surat-view-banner p { margin-top:4px; font-size:.73rem; color:var(--text-secondary); line-height:1.6; }
-.surat-view-bongkaran .surat-view-banner { background:rgba(13,148,136,.09); }
-.surat-view-bongkaran .surat-view-icon { color:#0e9993; }
 .surat-view-regular .surat-card { border-top:3px solid #0874d8; }
-.surat-view-bongkaran .surat-card { border-top:3px solid #0e9993; }
 .surat-page .surat-card.surat-awaiting-checkpoint { border:1px solid rgba(245,158,11,.5); border-left:4px solid #f59e0b; box-shadow:0 4px 16px rgba(245,158,11,.09); background:linear-gradient(115deg,rgba(245,158,11,.09),rgba(245,158,11,.025)),var(--panel-bg); }
 .surat-priority-label { display:inline-block; margin:0 0 12px 10px; padding:4px 8px; border-radius:6px; background:var(--warning-bg); color:#945800; font-size:.65rem; font-weight:700; }
 :root[data-theme="dark"] .surat-priority-label { color:#ffd18a; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileText, Search, MapPin, Truck, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Play, CheckCircle2, PackageOpen } from 'lucide-react'
+import { FileText, Search, MapPin, Truck, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Play, CheckCircle2 } from 'lucide-react'
 import api from '../../services/axios'
 import './surat-jalan.css'
 
@@ -43,9 +43,7 @@ function timestamp(value: string) {
 }
 
 export default function SuratJalan() {
-  const [source, setSource] = useState<Surat['source']>('surat_jalans')
-  const bongkaran = source === 'surat_jalan_bongkarans'
-  const title = bongkaran ? 'Surat Jalan Bongkaran' : 'Surat Jalan'
+  const title = 'Surat Jalan'
   const [rows, setRows] = useState<Surat[]>([])
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -57,16 +55,6 @@ export default function SuratJalan() {
   const [pending, setPending] = useState<string | null>(null)
   const actionLock = useRef(false)
   const [notice, setNotice] = useState<{ key: string; text: string; error: boolean } | null>(null)
-  const changeSource = (next: Surat['source']) => {
-    if (next === source || actionLock.current) return
-    setSource(next)
-    setSearch('')
-    setQuery('')
-    setPage(1)
-    setRows([])
-    setLoading(true)
-    setNotice(null)
-  }
   const updateProgress = async (row: Surat, action: 'mulai' | 'selesai') => {
     if (actionLock.current) return
     actionLock.current = true
@@ -89,31 +77,28 @@ export default function SuratJalan() {
     const controller = new AbortController()
     setLoading(true)
     setError('')
-    api.get('/surat-jalan', { params: { q: query, page, source }, signal: controller.signal }).then(({ data }) => {
+    api.get('/surat-jalan', { params: { q: query, page }, signal: controller.signal }).then(({ data }) => {
       setRows(data.data)
       setMeta(data.meta)
     }).catch(err => {
       if (!controller.signal.aborted) setError(err.response?.data?.message || 'Tidak dapat memuat surat jalan. Periksa koneksi Anda.')
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [query, page, retry, source])
+  }, [query, page, retry])
 
-  return <div className={`surat-page ${bongkaran ? 'surat-view-bongkaran' : 'surat-view-regular'}`}>
+  return <div className="surat-page surat-view-regular">
     <header className="surat-heading"><span className="driver-eyebrow">PORTAL SUPIR</span><h1>Surat Jalan</h1><p>Daftar surat jalan yang ditugaskan kepada Anda.</p></header>
-    <div className="surat-tabs" role="group" aria-label="Jenis surat jalan">
-      <button type="button" aria-pressed={!bongkaran} disabled={pending !== null} onClick={() => changeSource('surat_jalans')}><Truck size={19} /><span>Surat Jalan</span></button>
-      <button type="button" aria-pressed={bongkaran} disabled={pending !== null} onClick={() => changeSource('surat_jalan_bongkarans')}><PackageOpen size={19} /><span>Bongkaran</span></button>
-    </div>
     <section className="surat-view-banner" aria-labelledby="surat-view-title">
-      <div className="surat-view-icon">{bongkaran ? <PackageOpen size={25} /> : <Truck size={25} />}</div>
-      <div><h2 id="surat-view-title">{title}</h2><p>{bongkaran ? 'Dokumen penugasan bongkaran Anda.' : 'Dokumen penugasan pengiriman Anda.'}</p></div>
+      <div className="surat-view-icon"><Truck size={25} /></div>
+      <div><h2 id="surat-view-title">Penugasan Anda</h2><p>Surat jalan dan bongkaran yang sudah disetujui dan belum Checkpoint.</p></div>
     </section>
     <form className="surat-search" onSubmit={e => { e.preventDefault(); setPage(1); setQuery(search.trim()); setRetry(value => value + 1) }}>
       <Search size={18} aria-hidden="true" /><input aria-label="Cari surat jalan" placeholder="Nomor surat, plat, tujuan, kontainer..." value={search} maxLength={200} onChange={e => setSearch(e.target.value)} /><button type="submit">Cari</button>
     </form>
+    {notice && <p className={`surat-notice ${notice.error ? 'is-error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
     {loading ? <p className="surat-message" role="status">Memuat surat jalan...</p> : error ? <div className="surat-message" role="alert"><p>{error}</p><button onClick={() => setRetry(value => value + 1)}><RefreshCw size={16} />Coba lagi</button></div> : <>
       <p className="surat-count">{meta.total} {title.toLowerCase()}{query && <> untuk &ldquo;{query}&rdquo;</>}</p>
-      {rows.length === 0 ? <div className="surat-message">{bongkaran ? <PackageOpen size={32} /> : <FileText size={32} />}<h2>{query ? `${title} tidak ditemukan` : `Belum ada ${title.toLowerCase()}`}</h2><p>{query ? 'Coba nomor surat atau kata pencarian lain.' : `${title} yang ditugaskan kepada Anda akan tampil di sini.`}</p></div> :
+      {rows.length === 0 ? <div className="surat-message"><FileText size={32} /><h2>{query ? 'Surat jalan tidak ditemukan' : 'Tidak ada surat jalan yang belum Checkpoint'}</h2><p>{query ? 'Coba nomor surat atau kata pencarian lain.' : 'Penugasan surat jalan dan bongkaran yang belum Checkpoint akan tampil di sini.'}</p></div> :
         <div className="surat-list">{rows.map(row => <article className={`surat-card${row.needs_checkpoint ? ' surat-awaiting-checkpoint' : ''}`} key={documentKey(row)}>
           <span className="surat-source">{row.source === 'surat_jalan_bongkarans' ? 'Bongkaran' : 'Surat jalan'}</span>
           {row.needs_checkpoint && <span className="surat-priority-label">Belum Checkpoint</span>}
@@ -130,7 +115,6 @@ export default function SuratJalan() {
             <button type="button" disabled={pending !== null || !row.actions.mulai} onClick={() => updateProgress(row, 'mulai')}><Play size={17} />{pending === documentKey(row) && row.actions.mulai ? 'Menyimpan...' : 'Mulai'}</button>
             <button type="button" className="surat-finish" disabled={pending !== null || !row.actions.selesai} onClick={() => updateProgress(row, 'selesai')}><CheckCircle2 size={17} />{pending === documentKey(row) && row.actions.selesai ? 'Menyimpan...' : 'Selesai'}</button>
           </div>}
-          {notice?.key === documentKey(row) && <p className={`surat-notice ${notice.error ? 'is-error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
           <details><summary>Lihat detail<ChevronDown size={17} /></summary><dl>
             {([
               ['Pengirim', row.pengirim], ['Jenis barang', row.jenis_barang], ['Supir utama', row.supir], ['Supir kedua', row.supir2],

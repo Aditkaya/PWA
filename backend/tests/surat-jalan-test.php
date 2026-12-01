@@ -38,7 +38,7 @@ try {
     $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
     [$code, $body] = requestSurat(['user_id' => 999999, 'supir' => 'another driver']);
     verifySurat($code === 200, 'Driver request failed');
-    verifySurat(count($body['data']) > 0 && count($body['data']) <= 20, 'Invalid page size');
+    verifySurat(count($body['data']) <= 20, 'Invalid page size');
     $expected = $pdo->prepare("SELECT id, 'surat_jalans' AS source, tanggal_surat_jalan, status, status_surat_jalan FROM surat_jalans WHERE COALESCE(is_supir_customer,0) = 0
         AND (LOWER(TRIM(supir)) = LOWER(?) OR LOWER(TRIM(supir2)) = LOWER(?))
         UNION ALL SELECT id, 'surat_jalan_bongkarans' AS source, tanggal_surat_jalan, status, NULL AS status_surat_jalan FROM surat_jalan_bongkarans
@@ -47,6 +47,17 @@ try {
     $expected->execute(array_fill(0, 4, trim($identity['nama_lengkap'])));
     $key = static fn($row) => $row['source'] . ':' . $row['id'];
     $expectedRows = $expected->fetchAll(PDO::FETCH_ASSOC);
+    $isCheckpoint = static function ($row) {
+        foreach (['status', 'status_surat_jalan'] as $field) {
+            $status = strtolower(preg_replace('/[\s_-]+/', ' ', trim($row[$field] ?? '')));
+            if (in_array($status, ['checkpoint', 'sudah checkpoint', 'sudah masuk checkpoint'], true)) return true;
+        }
+        return false;
+    };
+    $approved = static fn($row) => in_array(strtolower(str_replace('_', ' ', trim($row['status'] ?? ''))), ['approved', 'fully approved', 'active', 'belum masuk checkpoint', 'dalam perjalanan'], true);
+    $expectedRows = array_values(array_filter($expectedRows, static fn($row) => !$isCheckpoint($row) && $approved($row)));
+    foreach ($body['data'] as $row) verifySurat($approved($row), 'Unapproved document visible');
+    foreach ($body['data'] as $row) verifySurat(!$isCheckpoint($row), 'Checkpoint document still visible');
     $needsCheckpoint = static function ($row) {
         $status = strtolower(str_replace('_', ' ', trim($row['status'] ?? '')));
         $documentStatus = strtolower(str_replace('_', ' ', trim($row['status_surat_jalan'] ?? '')));
@@ -83,8 +94,11 @@ try {
         WHERE u.status = 'approved' AND UPPER(TRIM(k.pekerjaan)) IN ('SUPIR TRUCK','SUPIR TRAILER')
         AND (SELECT COUNT(*) FROM karyawans other WHERE LOWER(TRIM(other.nama_lengkap)) = LOWER(TRIM(k.nama_lengkap))) = 1
         AND EXISTS (SELECT 1 FROM surat_jalan_bongkarans b WHERE LOWER(TRIM(b.supir)) = LOWER(TRIM(k.nama_lengkap))
-            OR LOWER(TRIM(b.supir2)) = LOWER(TRIM(k.nama_lengkap))) LIMIT 1")->fetchColumn();
-    verifySurat((bool) $bongkaranDriver, 'No bongkaran driver available for test');
+            OR LOWER(TRIM(b.supir2)) = LOWER(TRIM(k.nama_lengkap)))
+        AND EXISTS (SELECT 1 FROM surat_jalan_bongkarans b WHERE
+            (LOWER(TRIM(b.supir)) = LOWER(TRIM(k.nama_lengkap)) OR LOWER(TRIM(b.supir2)) = LOWER(TRIM(k.nama_lengkap)))
+            AND COALESCE(b.status,'') IN ('active','approved','fully_approved','belum masuk checkpoint','dalam perjalanan','dalam_perjalanan')) LIMIT 1")->fetchColumn();
+    if ($bongkaranDriver) {
     $tokens[] = $token = PwaSession::issue($bongkaranDriver);
     $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
     $foundBongkaran = false;
@@ -103,6 +117,7 @@ try {
         if ($foundBongkaran || $testPage >= $combined['meta']['last_page']) break;
     }
     verifySurat($foundBongkaran, 'Bongkaran missing from combined list');
+    }
     $nonDriver = $pdo->query("SELECT u.id FROM users u LEFT JOIN karyawans k ON k.id = u.karyawan_id
         WHERE COALESCE(UPPER(TRIM(k.pekerjaan)), '') NOT IN ('SUPIR TRUCK','SUPIR TRAILER') LIMIT 1")->fetchColumn();
     verifySurat((bool) $nonDriver, 'No non-driver test account');

@@ -8,16 +8,19 @@ use App\Http\Controllers\SuratJalanController;
 function progressAssert(bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 }
+foreach (['draft', 'pending', 'rejected', '', null] as $status) {
+    progressAssert(SuratJalanProgress::actions(['status' => $status]) === ['mulai' => false, 'selesai' => false], 'Unapproved document allows start');
+}
 foreach (['sudah_checkpoint', 'Checkpoint', 'sudah checkpoint', 'sudah masuk checkpoint', 'gate in', 'gate out'] as $status) {
     foreach ([null, '2026-12-01 08:00:00'] as $started) {
         progressAssert(SuratJalanProgress::actions(['status' => $status, 'started_at' => $started]) === ['mulai' => false, 'selesai' => false], 'Checkpoint enabled actions');
     }
 }
-progressAssert(SuratJalanProgress::actions(['status' => 'draft', 'status_surat_jalan' => 'Checkpoint']) === ['mulai' => false, 'selesai' => false], 'Document checkpoint ignored');
+progressAssert(SuratJalanProgress::actions(['status' => 'active', 'status_surat_jalan' => 'Checkpoint']) === ['mulai' => false, 'selesai' => false], 'Document checkpoint ignored');
 progressAssert(SuratJalanProgress::actions(['status' => 'belum masuk checkpoint', 'tanggal_checkpoint' => '2026-12-01']) === ['mulai' => true, 'selesai' => false], 'Pre-checkpoint date incorrectly locks actions');
-progressAssert(SuratJalanProgress::actions(['status' => 'draft', 'started_at' => '2026-12-01 08:00:00']) === ['mulai' => false, 'selesai' => true], 'Started journey cannot finish');
+progressAssert(SuratJalanProgress::actions(['status' => 'active', 'started_at' => '2026-12-01 08:00:00']) === ['mulai' => false, 'selesai' => true], 'Started journey cannot finish');
 foreach (['completed', 'cancelled', 'rejected'] as $status) progressAssert(SuratJalanProgress::actions(['status' => $status]) === ['mulai' => false, 'selesai' => false], 'Terminal status enabled');
-progressAssert(SuratJalanProgress::actions(['status' => 'draft', 'started_at' => '2026-12-01', 'completed_at' => '2026-12-02']) === ['mulai' => false, 'selesai' => false], 'Finished journey can restart');
+progressAssert(SuratJalanProgress::actions(['status' => 'active', 'started_at' => '2026-12-01', 'completed_at' => '2026-12-02']) === ['mulai' => false, 'selesai' => false], 'Finished journey can restart');
 
 // Temporary tables shadow the business tables on this connection only.
 // Tests exercise the real controller without modifying actual surat jalan records.
@@ -50,15 +53,18 @@ try {
     $pdo->exec('CREATE TEMPORARY TABLE surat_jalan_bongkaran_driver_progress LIKE surat_jalan_driver_progress');
     $insert = $pdo->prepare('INSERT INTO surat_jalans (id, supir, supir2, status) VALUES (?, ?, ?, ?)');
     $insert->execute([1, $identity['nama_lengkap'], null, 'belum masuk checkpoint']);
-    $insert->execute([2, 'FOREIGN-DRIVER-FIXTURE', null, 'draft']);
+    $insert->execute([2, 'FOREIGN-DRIVER-FIXTURE', null, 'active']);
     $insert->execute([3, $identity['nama_lengkap'], null, 'sudah_checkpoint']);
-    $insert->execute([4, 'FOREIGN-DRIVER-FIXTURE', $identity['nama_lengkap'], 'draft']);
+    $insert->execute([4, 'FOREIGN-DRIVER-FIXTURE', $identity['nama_lengkap'], 'active']);
+    $insert->execute([9, $identity['nama_lengkap'], null, 'draft']);
     $insertBongkaran = $pdo->prepare('INSERT INTO surat_jalan_bongkarans (id, supir, supir2, status) VALUES (?, ?, ?, ?)');
-    $insertBongkaran->execute([1, 'FOREIGN-DRIVER-FIXTURE', $identity['nama_lengkap'], 'draft']);
-    $insertBongkaran->execute([2, 'FOREIGN-DRIVER-FIXTURE', null, 'draft']);
+    $insertBongkaran->execute([1, 'FOREIGN-DRIVER-FIXTURE', $identity['nama_lengkap'], 'active']);
+    $insertBongkaran->execute([2, 'FOREIGN-DRIVER-FIXTURE', null, 'active']);
     $insertBongkaran->execute([3, $identity['nama_lengkap'], null, 'sudah masuk checkpoint']);
     $token = PwaSession::issue($identity['id']);
     $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
+    [$code] = progressRequest(9, 'mulai');
+    progressAssert($code === 409, 'Unapproved document started through API');
     [$code] = progressRequest(1, 'selesai');
     progressAssert($code === 409, 'Finish before start accepted');
     [$code, $body] = progressRequest(1, 'mulai');
@@ -104,9 +110,9 @@ try {
     progressAssert($code === 409, 'Bongkaran checkpoint accepted');
     // Receipt existence must synchronize the source status, including a receipt
     // arriving after start, without touching a different driver's document.
-    $insert->execute([5, $identity['nama_lengkap'], null, 'draft']);
-    $insert->execute([6, $identity['nama_lengkap'], null, 'draft']);
-    $insertBongkaran->execute([5, $identity['nama_lengkap'], null, 'draft']);
+    $insert->execute([5, $identity['nama_lengkap'], null, 'active']);
+    $insert->execute([6, $identity['nama_lengkap'], null, 'active']);
+    $insertBongkaran->execute([5, $identity['nama_lengkap'], null, 'active']);
     $pdo->exec('INSERT INTO tanda_terimas VALUES (5, NULL), (6, NOW()), (2, NULL)');
     [$code] = progressRequest(5, 'mulai');
     progressAssert($code === 409, 'Receipt allowed start');
@@ -119,19 +125,19 @@ try {
     [$code] = progressRequest(5, 'selesai', 'surat_jalan_bongkarans');
     progressAssert($code === 409, 'Receipt arriving after start allowed finish');
     progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 5')->fetchColumn() === 'sudah masuk checkpoint', 'Bongkaran receipt status not persisted');
-    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 2')->fetchColumn() === 'draft', 'Foreign receipt synchronized outside driver scope');
-    $insert->execute([7, $identity['nama_lengkap'], null, 'draft']);
-    $insertBongkaran->execute([7, $identity['nama_lengkap'], null, 'draft']);
+    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 2')->fetchColumn() === 'active', 'Foreign receipt synchronized outside driver scope');
+    $insert->execute([7, $identity['nama_lengkap'], null, 'active']);
+    $insertBongkaran->execute([7, $identity['nama_lengkap'], null, 'active']);
     $insertBongkaran->execute([8, $identity['nama_lengkap'], null, 'gate in']);
     $pdo->exec('INSERT INTO tanda_terimas VALUES (7, NULL)');
     $pdo->exec('INSERT INTO tanda_terima_bongkarans VALUES (7), (8)');
     \App\Services\SuratJalanReceipt::synchronize($pdo, $identity['nama_lengkap'], 'surat_jalans');
     progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 7')->fetchColumn() === 'sudah_checkpoint', 'Regular list sync missing receipt');
-    progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 7')->fetchColumn() === 'draft', 'Source filter synchronized another tab');
+    progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 7')->fetchColumn() === 'active', 'Source filter synchronized another tab');
     \App\Services\SuratJalanReceipt::synchronize($pdo, $identity['nama_lengkap']);
     progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 7')->fetchColumn() === 'sudah masuk checkpoint', 'Bongkaran list sync missing receipt');
     progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 8')->fetchColumn() === 'gate in', 'Receipt regressed a later gate status');
-    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 2')->fetchColumn() === 'draft', 'List sync updated foreign document');
+    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 2')->fetchColumn() === 'active', 'List sync updated foreign document');
     ob_end_clean();
     echo "Progress tests passed: checkpoint rules, transitions, duplicate actions, ownership, second driver, changed checkpoint, source status updates.\n";
 } finally {

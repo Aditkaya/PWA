@@ -38,9 +38,15 @@ class SuratJalanProgress
 
     public static function actions(array $row): array
     {
-        $eligible = self::needsCheckpoint($row) && empty($row['completed_at']);
+        $eligible = self::isApproved($row) && self::needsCheckpoint($row) && empty($row['completed_at']);
         return ['mulai' => $eligible && empty($row['started_at']),
             'selesai' => $eligible && !empty($row['started_at'])];
+    }
+
+    public static function isApproved(array $row): bool
+    {
+        $status = strtolower(preg_replace('/[\s_-]+/', ' ', trim((string) ($row['status'] ?? ''))));
+        return in_array($status, ['approved', 'fully approved', 'active', 'belum masuk checkpoint', 'dalam perjalanan'], true);
     }
 
     public static function decorate(array $row): array

@@ -81,7 +81,13 @@ class SuratJalanController
                 return;
             }
             $where = ' WHERE (LOWER(TRIM(supir)) = LOWER(?) OR LOWER(TRIM(supir2)) = LOWER(?))
-                AND COALESCE(is_supir_customer, 0) = 0';
+                AND COALESCE(is_supir_customer, 0) = 0
+                AND LOWER(TRIM(REPLACE(REPLACE(COALESCE(status, \'\'), \'_\', \' \'), \'-\', \' \')))
+                    IN (\'approved\', \'fully approved\', \'active\', \'belum masuk checkpoint\', \'dalam perjalanan\')
+                AND LOWER(TRIM(REPLACE(REPLACE(COALESCE(status, \'\'), \'_\', \' \'), \'-\', \' \')))
+                    NOT IN (\'checkpoint\', \'sudah checkpoint\', \'sudah masuk checkpoint\')
+                AND LOWER(TRIM(REPLACE(REPLACE(COALESCE(status_surat_jalan, \'\'), \'_\', \' \'), \'-\', \' \')))
+                    NOT IN (\'checkpoint\', \'sudah checkpoint\', \'sudah masuk checkpoint\')';
             $bindings = [$name, $name];
             if (array_key_exists('source', $params)) {
                 if (!is_string($params['source']) || !isset(SuratJalanProgress::SOURCES[$params['source']])) {

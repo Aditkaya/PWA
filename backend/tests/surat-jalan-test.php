@@ -4,7 +4,7 @@ require_once __DIR__ . '/../app/Http/Controllers/SuratJalanController.php';
 use App\Http\Controllers\SuratJalanController;
 use App\Services\PwaSession;
 
-// Read-only integration test against the configured database. No business data is changed.
+// Receipt tables are shadowed with empty temporary tables so no business statuses are changed.
 $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pwa-surat-test-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
 session_save_path($directory);
@@ -25,6 +25,8 @@ try {
     [$code] = requestSurat(['user_id' => 1]);
     verifySurat($code === 401, 'Unauthenticated request accepted');
     $pdo = Database::getConnection();
+    $pdo->exec('CREATE TEMPORARY TABLE tanda_terimas (surat_jalan_id BIGINT, deleted_at DATETIME NULL)');
+    $pdo->exec('CREATE TEMPORARY TABLE tanda_terima_bongkarans (surat_jalan_bongkaran_id BIGINT)');
     $identity = $pdo->query("SELECT u.id, k.nama_lengkap FROM users u JOIN karyawans k ON k.id = u.karyawan_id
         WHERE u.status = 'approved' AND UPPER(TRIM(k.pekerjaan)) IN ('SUPIR TRUCK','SUPIR TRAILER')
         AND (SELECT COUNT(*) FROM karyawans other WHERE LOWER(TRIM(other.nama_lengkap)) = LOWER(TRIM(k.nama_lengkap))) = 1
@@ -111,6 +113,10 @@ try {
     ob_end_clean();
     echo "Surat jalan checks passed: authentication, driver access, ownership, ordering, pagination, literal search, input limits.\n";
 } finally {
+    if (isset($pdo)) {
+        $pdo->exec('DROP TEMPORARY TABLE IF EXISTS tanda_terimas');
+        $pdo->exec('DROP TEMPORARY TABLE IF EXISTS tanda_terima_bongkarans');
+    }
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     foreach ($tokens as $token) {
         $path = $directory . DIRECTORY_SEPARATOR . 'sess_' . $token;

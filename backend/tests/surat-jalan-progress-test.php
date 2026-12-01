@@ -38,6 +38,8 @@ try {
     [$code] = progressRequest(1, 'mulai');
     progressAssert($code === 401, 'Unauthenticated mutation accepted');
     $pdo = Database::getConnection();
+    $pdo->exec('CREATE TEMPORARY TABLE tanda_terimas (surat_jalan_id BIGINT, deleted_at DATETIME NULL)');
+    $pdo->exec('CREATE TEMPORARY TABLE tanda_terima_bongkarans (surat_jalan_bongkaran_id BIGINT)');
     $identity = $pdo->query("SELECT u.id, k.nama_lengkap FROM users u JOIN karyawans k ON k.id = u.karyawan_id
         WHERE u.status = 'approved' AND UPPER(TRIM(k.pekerjaan)) IN ('SUPIR TRUCK','SUPIR TRAILER')
         AND (SELECT COUNT(*) FROM karyawans other WHERE LOWER(TRIM(other.nama_lengkap)) = LOWER(TRIM(k.nama_lengkap))) = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC);
@@ -100,6 +102,36 @@ try {
     progressAssert($code === 404, 'Foreign bongkaran accepted');
     [$code] = progressRequest(3, 'mulai', 'surat_jalan_bongkarans');
     progressAssert($code === 409, 'Bongkaran checkpoint accepted');
+    // Receipt existence must synchronize the source status, including a receipt
+    // arriving after start, without touching a different driver's document.
+    $insert->execute([5, $identity['nama_lengkap'], null, 'draft']);
+    $insert->execute([6, $identity['nama_lengkap'], null, 'draft']);
+    $insertBongkaran->execute([5, $identity['nama_lengkap'], null, 'draft']);
+    $pdo->exec('INSERT INTO tanda_terimas VALUES (5, NULL), (6, NOW()), (2, NULL)');
+    [$code] = progressRequest(5, 'mulai');
+    progressAssert($code === 409, 'Receipt allowed start');
+    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 5')->fetchColumn() === 'sudah_checkpoint', 'Blocked start rolled back receipt sync');
+    [$code] = progressRequest(6, 'mulai');
+    progressAssert($code === 200, 'Deleted receipt blocked start');
+    [$code] = progressRequest(5, 'mulai', 'surat_jalan_bongkarans');
+    progressAssert($code === 200, 'Receipt crossed source boundary');
+    $pdo->exec('INSERT INTO tanda_terima_bongkarans VALUES (5)');
+    [$code] = progressRequest(5, 'selesai', 'surat_jalan_bongkarans');
+    progressAssert($code === 409, 'Receipt arriving after start allowed finish');
+    progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 5')->fetchColumn() === 'sudah masuk checkpoint', 'Bongkaran receipt status not persisted');
+    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 2')->fetchColumn() === 'draft', 'Foreign receipt synchronized outside driver scope');
+    $insert->execute([7, $identity['nama_lengkap'], null, 'draft']);
+    $insertBongkaran->execute([7, $identity['nama_lengkap'], null, 'draft']);
+    $insertBongkaran->execute([8, $identity['nama_lengkap'], null, 'gate in']);
+    $pdo->exec('INSERT INTO tanda_terimas VALUES (7, NULL)');
+    $pdo->exec('INSERT INTO tanda_terima_bongkarans VALUES (7), (8)');
+    \App\Services\SuratJalanReceipt::synchronize($pdo, $identity['nama_lengkap'], 'surat_jalans');
+    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 7')->fetchColumn() === 'sudah_checkpoint', 'Regular list sync missing receipt');
+    progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 7')->fetchColumn() === 'draft', 'Source filter synchronized another tab');
+    \App\Services\SuratJalanReceipt::synchronize($pdo, $identity['nama_lengkap']);
+    progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 7')->fetchColumn() === 'sudah masuk checkpoint', 'Bongkaran list sync missing receipt');
+    progressAssert($pdo->query('SELECT status FROM surat_jalan_bongkarans WHERE id = 8')->fetchColumn() === 'gate in', 'Receipt regressed a later gate status');
+    progressAssert($pdo->query('SELECT status FROM surat_jalans WHERE id = 2')->fetchColumn() === 'draft', 'List sync updated foreign document');
     ob_end_clean();
     echo "Progress tests passed: checkpoint rules, transitions, duplicate actions, ownership, second driver, changed checkpoint, source status updates.\n";
 } finally {
@@ -109,6 +141,8 @@ try {
         $pdo->exec('DROP TEMPORARY TABLE IF EXISTS surat_jalans');
         $pdo->exec('DROP TEMPORARY TABLE IF EXISTS surat_jalan_bongkaran_driver_progress');
         $pdo->exec('DROP TEMPORARY TABLE IF EXISTS surat_jalan_bongkarans');
+        $pdo->exec('DROP TEMPORARY TABLE IF EXISTS tanda_terimas');
+        $pdo->exec('DROP TEMPORARY TABLE IF EXISTS tanda_terima_bongkarans');
     }
     if ($token && is_file($directory . DIRECTORY_SEPARATOR . 'sess_' . $token)) unlink($directory . DIRECTORY_SEPARATOR . 'sess_' . $token);
     rmdir($directory);

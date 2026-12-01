@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../Services/PwaSession.php';
 require_once __DIR__ . '/../../Services/SuratJalanProgress.php';
+require_once __DIR__ . '/../../Services/SuratJalanReceipt.php';
 
 use App\Services\PwaSession;
 use App\Services\SuratJalanProgress;
+use App\Services\SuratJalanReceipt;
 use Database;
 use PDO;
 
@@ -96,6 +98,7 @@ class SuratJalanController
                 $where = str_replace('LIKE ?', "LIKE ? ESCAPE '!'", $where);
                 array_push($bindings, $search, $search, $search, $search);
             }
+            SuratJalanReceipt::synchronize($pdo, $name, $params['source'] ?? null);
             $documents = $this->documents();
             $count = $pdo->prepare('SELECT COUNT(*) FROM ' . $documents . $where);
             $count->execute($bindings);
@@ -166,6 +169,7 @@ class SuratJalanController
             if (!$identity) return;
             SuratJalanProgress::ensure($pdo);
             $pdo->beginTransaction();
+            SuratJalanReceipt::synchronize($pdo, $identity['nama_lengkap'], $source, $id);
             // Lock the source record too: a concurrent checkpoint must serialize with this action.
             $documentStatus = $source === 'surat_jalans' ? 'status_surat_jalan' : 'NULL AS status_surat_jalan';
             $customerScope = $source === 'surat_jalans' ? ' AND COALESCE(is_supir_customer, 0) = 0' : '';
@@ -186,7 +190,8 @@ class SuratJalanController
             $progress = $statement->fetch(PDO::FETCH_ASSOC) ?: ['started_at' => null, 'completed_at' => null];
             $row = array_merge($row, $progress);
             if (!SuratJalanProgress::actions($row)[$action]) {
-                $pdo->rollBack();
+                // Keep a receipt-driven checkpoint even when it blocks the requested action.
+                $pdo->commit();
                 http_response_code(409);
                 echo json_encode(['message' => 'Aksi tidak dapat dilakukan. Surat jalan sudah Checkpoint, sudah selesai, atau progres perjalanan telah berubah. Muat ulang data.']);
                 return;

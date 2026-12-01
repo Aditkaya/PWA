@@ -48,9 +48,16 @@ class SuratJalanController
             return null;
         }
         $name = trim($identity['nama_lengkap'] ?? '');
-        $duplicate = $pdo->prepare('SELECT COUNT(*) FROM karyawans WHERE LOWER(TRIM(nama_lengkap)) = LOWER(?)');
+        // Surat jalan stores a driver name. Employees in other jobs with the
+        // same name must not make a uniquely identified driver ambiguous.
+        $duplicate = $pdo->prepare('SELECT id, pekerjaan FROM karyawans WHERE LOWER(TRIM(nama_lengkap)) = LOWER(?)');
         $duplicate->execute([$name]);
-        if ($name === '' || (int) $duplicate->fetchColumn() !== 1) {
+        $driverIds = [];
+        foreach ($duplicate->fetchAll(PDO::FETCH_ASSOC) as $candidate) {
+            $candidateJob = strtoupper(preg_replace('/\s+/', ' ', trim($candidate['pekerjaan'] ?? '')));
+            if (in_array($candidateJob, ['SUPIR TRUCK', 'SUPIR TRAILER'], true)) $driverIds[] = (int) $candidate['id'];
+        }
+        if ($name === '' || count($driverIds) !== 1 || $driverIds[0] !== (int) $identity['id']) {
             http_response_code(409);
             echo json_encode(['message' => 'Identitas supir belum lengkap atau namanya tidak unik. Hubungi admin untuk memastikan penugasan surat jalan.']);
             return null;

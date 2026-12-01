@@ -5,10 +5,12 @@ require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../Services/PwaSession.php';
 require_once __DIR__ . '/../../Services/SuratJalanProgress.php';
 require_once __DIR__ . '/../../Services/SuratJalanReceipt.php';
+require_once __DIR__ . '/../../Services/DriverAssignment.php';
 
 use App\Services\PwaSession;
 use App\Services\SuratJalanProgress;
 use App\Services\SuratJalanReceipt;
+use App\Services\DriverAssignment;
 use Database;
 use PDO;
 
@@ -37,7 +39,7 @@ class SuratJalanController
 
     private function identity(PDO $pdo, int $userId): ?array
     {
-        $statement = $pdo->prepare('SELECT k.id, k.nama_lengkap, k.pekerjaan, u.status
+        $statement = $pdo->prepare('SELECT k.id, k.nama_lengkap, k.nama_panggilan, k.pekerjaan, u.status
             FROM users u LEFT JOIN karyawans k ON k.id = u.karyawan_id WHERE u.id = ?');
         $statement->execute([$userId]);
         $identity = $statement->fetch(PDO::FETCH_ASSOC);
@@ -48,16 +50,8 @@ class SuratJalanController
             return null;
         }
         $name = trim($identity['nama_lengkap'] ?? '');
-        // Surat jalan stores a driver name. Employees in other jobs with the
-        // same name must not make a uniquely identified driver ambiguous.
-        $duplicate = $pdo->prepare('SELECT id, pekerjaan FROM karyawans WHERE LOWER(TRIM(nama_lengkap)) = LOWER(?)');
-        $duplicate->execute([$name]);
-        $driverIds = [];
-        foreach ($duplicate->fetchAll(PDO::FETCH_ASSOC) as $candidate) {
-            $candidateJob = strtoupper(preg_replace('/\s+/', ' ', trim($candidate['pekerjaan'] ?? '')));
-            if (in_array($candidateJob, ['SUPIR TRUCK', 'SUPIR TRAILER'], true)) $driverIds[] = (int) $candidate['id'];
-        }
-        if ($name === '' || count($driverIds) !== 1 || $driverIds[0] !== (int) $identity['id']) {
+        $identity['assignment_names'] = DriverAssignment::names($pdo, $identity);
+        if (!$identity['assignment_names']) {
             http_response_code(409);
             echo json_encode(['message' => 'Identitas supir belum lengkap atau namanya tidak unik. Hubungi admin untuk memastikan penugasan surat jalan.']);
             return null;
@@ -79,7 +73,6 @@ class SuratJalanController
             $pdo = Database::getConnection();
             $identity = $this->identity($pdo, (int) $userId);
             if (!$identity) return;
-            $name = $identity['nama_lengkap'];
             $page = max(1, min(100000, (int) ($params['page'] ?? 1)));
             $query = trim(is_string($params['q'] ?? null) ? $params['q'] : '');
             if (strlen($query) > 200) {
@@ -87,7 +80,8 @@ class SuratJalanController
                 echo json_encode(['message' => 'Pencarian maksimal 200 karakter.']);
                 return;
             }
-            $where = ' WHERE (LOWER(TRIM(supir)) = LOWER(?) OR LOWER(TRIM(supir2)) = LOWER(?))
+            [$assignmentScope, $bindings] = DriverAssignment::scope($identity['assignment_names']);
+            $where = ' WHERE ' . $assignmentScope . '
                 AND COALESCE(is_supir_customer, 0) = 0
                 AND LOWER(TRIM(REPLACE(REPLACE(COALESCE(status, \'\'), \'_\', \' \'), \'-\', \' \')))
                     IN (\'approved\', \'fully approved\', \'active\', \'belum masuk checkpoint\', \'dalam perjalanan\')
@@ -95,7 +89,6 @@ class SuratJalanController
                     NOT IN (\'checkpoint\', \'sudah checkpoint\', \'sudah masuk checkpoint\')
                 AND LOWER(TRIM(REPLACE(REPLACE(COALESCE(status_surat_jalan, \'\'), \'_\', \' \'), \'-\', \' \')))
                     NOT IN (\'checkpoint\', \'sudah checkpoint\', \'sudah masuk checkpoint\')';
-            $bindings = [$name, $name];
             if (array_key_exists('source', $params)) {
                 if (!is_string($params['source']) || !isset(SuratJalanProgress::SOURCES[$params['source']])) {
                     http_response_code(400);
@@ -111,7 +104,7 @@ class SuratJalanController
                 $where = str_replace('LIKE ?', "LIKE ? ESCAPE '!'", $where);
                 array_push($bindings, $search, $search, $search, $search);
             }
-            SuratJalanReceipt::synchronize($pdo, $name, $params['source'] ?? null);
+            SuratJalanReceipt::synchronize($pdo, $identity['assignment_names'], $params['source'] ?? null);
             $documents = $this->documents();
             $count = $pdo->prepare('SELECT COUNT(*) FROM ' . $documents . $where);
             $count->execute($bindings);
@@ -182,14 +175,15 @@ class SuratJalanController
             if (!$identity) return;
             SuratJalanProgress::ensure($pdo);
             $pdo->beginTransaction();
-            SuratJalanReceipt::synchronize($pdo, $identity['nama_lengkap'], $source, $id);
+            SuratJalanReceipt::synchronize($pdo, $identity['assignment_names'], $source, $id);
             // Lock the source record too: a concurrent checkpoint must serialize with this action.
             $documentStatus = $source === 'surat_jalans' ? 'status_surat_jalan' : 'NULL AS status_surat_jalan';
             $customerScope = $source === 'surat_jalans' ? ' AND COALESCE(is_supir_customer, 0) = 0' : '';
+            [$assignmentScope, $assignmentBindings] = DriverAssignment::scope($identity['assignment_names']);
             $statement = $pdo->prepare('SELECT id, status, ' . $documentStatus . ' FROM ' . $source . ' WHERE id = ?
-                AND (LOWER(TRIM(supir)) = LOWER(?) OR LOWER(TRIM(supir2)) = LOWER(?))
+                AND ' . $assignmentScope . '
                 ' . $customerScope . ' FOR UPDATE');
-            $statement->execute([$id, $identity['nama_lengkap'], $identity['nama_lengkap']]);
+            $statement->execute(array_merge([$id], $assignmentBindings));
             $row = $statement->fetch(PDO::FETCH_ASSOC);
             if (!$row) {
                 $pdo->rollBack();

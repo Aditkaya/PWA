@@ -24,11 +24,11 @@ function identityCheck(bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 }
 try {
-    $pdo->exec('CREATE TEMPORARY TABLE karyawans (id BIGINT PRIMARY KEY, nik VARCHAR(20), nama_lengkap VARCHAR(255), pekerjaan VARCHAR(255))');
+    $pdo->exec('CREATE TEMPORARY TABLE karyawans (id BIGINT PRIMARY KEY, nik VARCHAR(20), nama_lengkap VARCHAR(255), pekerjaan VARCHAR(255), nama_panggilan VARCHAR(255) NULL)');
     $pdo->exec('CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, karyawan_id BIGINT, status VARCHAR(50))');
     $pdo->exec('CREATE TEMPORARY TABLE tanda_terimas (surat_jalan_id BIGINT, deleted_at DATETIME NULL)');
     $pdo->exec('CREATE TEMPORARY TABLE tanda_terima_bongkarans (surat_jalan_bongkaran_id BIGINT)');
-    $pdo->exec("INSERT INTO karyawans VALUES
+    $pdo->exec("INSERT INTO karyawans (id, nik, nama_lengkap, pekerjaan) VALUES
         (1, '0012', 'PWA-IDENTITY-FIXTURE-ABDULLAH', 'SUPIR TRUCK'),
         (2, '0964', 'PWA-IDENTITY-FIXTURE-ABDULLAH', NULL)");
     $pdo->exec("INSERT INTO users VALUES (1, 1, 'approved')");

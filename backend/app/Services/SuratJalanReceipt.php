@@ -2,6 +2,7 @@
 namespace App\Services;
 
 require_once __DIR__ . '/SuratJalanProgress.php';
+require_once __DIR__ . '/DriverAssignment.php';
 
 use PDO;
 
@@ -12,14 +13,15 @@ class SuratJalanReceipt
         'surat_jalan_bongkarans' => ['table' => 'tanda_terima_bongkarans', 'foreign_key' => 'surat_jalan_bongkaran_id', 'soft_deletes' => false],
     ];
 
-    public static function synchronize(PDO $pdo, string $name, ?string $source = null, ?int $id = null): void
+    public static function synchronize(PDO $pdo, string|array $names, ?string $source = null, ?int $id = null): void
     {
         if ($source !== null && !isset(self::RECEIPTS[$source])) throw new \InvalidArgumentException('Jenis surat jalan tidak valid.');
         foreach (self::RECEIPTS as $table => $receipt) {
             if ($source !== null && $source !== $table) continue;
             $checkpoint = SuratJalanProgress::SOURCES[$table]['checkpoint'];
-            $where = ' WHERE (LOWER(TRIM(s.supir)) = LOWER(?) OR LOWER(TRIM(s.supir2)) = LOWER(?))';
-            $bindings = [$checkpoint, $name, $name, $checkpoint];
+            [$scope, $scopeBindings] = DriverAssignment::scope(is_array($names) ? $names : [$names], 's.');
+            $where = ' WHERE ' . $scope;
+            $bindings = array_merge([$checkpoint], $scopeBindings, [$checkpoint]);
             if ($table === 'surat_jalans') $where .= ' AND COALESCE(s.is_supir_customer, 0) = 0';
             $where .= " AND COALESCE(s.status, '') <> ?
                 AND LOWER(TRIM(REPLACE(COALESCE(s.status, ''), '_', ' '))) NOT IN ('cancelled', 'rejected', 'gate in', 'gate out')";

@@ -5,6 +5,8 @@ interface User {
   id: number
   username: string
   name?: string
+  nik?: string | null
+  pekerjaan?: string | null
 }
 
 interface AuthState {

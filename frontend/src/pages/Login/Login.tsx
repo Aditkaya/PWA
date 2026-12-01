@@ -6,6 +6,7 @@ import api from '../../services/axios'
 import './Login.css'
 import Snowfall from '../../components/Snowfall'
 import SnowToggle from '../../components/SnowToggle'
+import { isDriver } from '../../utils/driver'
 
 type View = 'login' | 'register'
 type RegStep = 'search' | 'form'
@@ -83,7 +84,7 @@ export default function Login() {
     setIsLoginLoading(true)
     try {
       await login(username, password)
-      navigate('/')
+      navigate(isDriver(useAuthStore.getState().user?.pekerjaan) ? '/dashboard-supir' : '/', { replace: true })
     } catch (err: any) {
       const data = err.response?.data
       if (err.response?.status === 403 && data?.status === 'pending') {

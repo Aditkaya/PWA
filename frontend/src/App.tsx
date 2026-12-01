@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import DashboardLayout from './layouts/DashboardLayout'
-import DashboardEntrance from './components/DashboardEntrance'
+import DashboardHome from './components/DashboardHome'
 import History from './pages/History/History'
 import Profile from './pages/Profile/Profile'
 import Login from './pages/Login/Login'
@@ -17,6 +17,7 @@ import Berita from './pages/Berita/Berita'
 import BeritaDetail from './pages/Berita/BeritaDetail'
 import TireTreadPattern from './pages/TireTreadPattern/TireTreadPattern'
 import PrivateRoute from './routes/PrivateRoute'
+import SuratJalan from './pages/SuratJalan/SuratJalan'
 import { ToastProvider } from './contexts/ToastContext'
 import UpdateNotification from './components/UpdateNotification'
 import { APP_BUILD_VERSION } from './version'
@@ -32,7 +33,9 @@ function App() {
         
         <Route element={<PrivateRoute />}>
           <Route path="/" element={<DashboardLayout />}>
-            <Route index element={<DashboardEntrance />} />
+            <Route index element={<DashboardHome />} />
+            <Route path="dashboard-supir" element={<DashboardHome driverPage />} />
+            <Route path="surat-jalan" element={<SuratJalan />} />
             <Route path="history" element={<History />} />
             <Route path="profile" element={<Profile />} />
             <Route path="stowage-plan" element={<StowagePlan />} />

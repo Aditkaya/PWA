@@ -311,6 +311,18 @@ if ($file_path !== null) {
 $method = $_SERVER['REQUEST_METHOD'];
 $requestData = json_decode(file_get_contents('php://input'), true);
 
+if (preg_match('#^/api/surat-jalan/([1-9][0-9]*)/progress$#D', $uri, $suratJalanMatch) && $method === 'POST') {
+    require_once __DIR__ . '/../app/Http/Controllers/SuratJalanController.php';
+    (new \App\Http\Controllers\SuratJalanController())->progress((int) $suratJalanMatch[1], is_array($requestData) ? $requestData : []);
+    exit();
+}
+
+if ($uri === '/api/surat-jalan' && $method === 'GET') {
+    require_once __DIR__ . '/../app/Http/Controllers/SuratJalanController.php';
+    (new \App\Http\Controllers\SuratJalanController())->index($_GET);
+    exit();
+}
+
 // Debug endpoint – cek path server dan status file dist
 if ($uri === '/api/debug-paths' && $method === 'GET') {
     $indexExists  = $frontendDistDir && file_exists($frontendDistDir . '/index.html');

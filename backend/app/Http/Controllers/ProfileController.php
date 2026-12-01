@@ -183,6 +183,21 @@ class ProfileController {
                 // we will explicitly return id as user_id to fix IzinModal passing wrong user_id
                 $profile['id'] = $profile['user_id'];
 
+                $profile['kendaraan'] = [];
+                $profile['kendaraan_error'] = false;
+                $pekerjaan = strtoupper(preg_replace('/\s+/', ' ', trim($profile['pekerjaan'] ?? '')));
+                if (in_array($pekerjaan, ['SUPIR TRUCK', 'SUPIR TRAILER'], true) && !empty($profile['karyawan_id'])) {
+                    try {
+                        $vehicles = $pdo->prepare('SELECT id, kode_no, nomor_polisi, merek, jenis, nickname
+                            FROM mobils WHERE karyawan_id = ? ORDER BY nomor_polisi, kode_no, id');
+                        $vehicles->execute([$profile['karyawan_id']]);
+                        $profile['kendaraan'] = $vehicles->fetchAll(PDO::FETCH_ASSOC);
+                    } catch (\Throwable $e) {
+                        error_log('Profile vehicles: ' . $e->getMessage());
+                        $profile['kendaraan_error'] = true;
+                    }
+                }
+
                 // Sertakan feature permissions untuk user ini
                 try {
                     $profile['feature_permissions'] = FeaturePermissionController::getPermissionsForUser($pdo, (int)$profile['user_id']);

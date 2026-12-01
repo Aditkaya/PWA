@@ -10,6 +10,8 @@ import { useAuthStore } from '../../store/auth.store'
 import { useLangStore } from '../../store/lang.store'
 import { translations } from '../../utils/translations'
 import { useToast } from '../../contexts/ToastContext'
+import { Truck } from 'lucide-react'
+import { isDriver } from '../../utils/driver'
 
 interface KaryawanData {
   nik: string
@@ -25,6 +27,8 @@ interface KaryawanData {
   face_verification_url?: string | null
   face_verified_at?: string | null
   feature_permissions?: Record<string, boolean>
+  kendaraan?: { id: number; kode_no: string | null; nomor_polisi: string | null; merek: string | null; jenis: string | null; nickname: string | null }[]
+  kendaraan_error?: boolean
 }
 
 type ModalType = 'settings' | 'location' | 'editProfile' | 'changePassword' | 'reminder' | 'faceDetail' | null
@@ -40,6 +44,8 @@ export default function Profile() {
   const { user } = useAuthStore()
   const [profileData, setProfileData] = useState<KaryawanData | null>(null)
   const [loading, setLoading] = useState(true)
+  const driver = isDriver(profileData?.pekerjaan ?? user?.pekerjaan)
+  const canUseReminders = !driver && (profileData !== null || user?.pekerjaan !== undefined)
   const [uploading, setUploading] = useState(false)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const [activeModal, setActiveModal] = useState<ModalType>(null)
@@ -109,11 +115,19 @@ export default function Profile() {
   }
 
   useEffect(() => {
+    if (driver) {
+      localStorage.removeItem(REMINDER_KEY)
+      setReminder(previous => ({ ...previous, masukEnabled: false, pulangEnabled: false }))
+    }
+  }, [driver, REMINDER_KEY])
+
+  useEffect(() => {
+    if (!canUseReminders) return
     const timers: ReturnType<typeof setTimeout>[] = []
     if (reminder.masukEnabled) timers.push(scheduleNotification('masuk', reminder.masukTime))
     if (reminder.pulangEnabled) timers.push(scheduleNotification('pulang', reminder.pulangTime))
     return () => timers.forEach(clearTimeout)
-  }, [reminder])
+  }, [reminder, canUseReminders])
 
   const saveReminder = (next: ReminderSettings) => {
     setReminder(next)
@@ -610,6 +624,34 @@ export default function Profile() {
         </div>
       </div>
 
+      {isDriver(profileData?.pekerjaan) && (
+        <section className="profile-section glass-panel" aria-labelledby="profile-vehicles-title">
+          <h3 className="section-title" id="profile-vehicles-title">Kendaraan yang digunakan</h3>
+          {profileData?.kendaraan_error ? (
+            <p role="alert" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Data kendaraan gagal dimuat. Silakan muat ulang halaman.</p>
+          ) : profileData?.kendaraan?.length ? (
+            <div className="info-list">
+              {profileData.kendaraan.map(vehicle => (
+                <div className="info-item" key={vehicle.id}>
+                  <div className="info-icon"><Truck size={22} aria-hidden="true" /></div>
+                  <div className="info-content">
+                    <span className="info-label">Nomor polisi</span>
+                    <span className="info-value">{vehicle.nomor_polisi || 'Belum tersedia'}</span>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '6px', lineHeight: 1.7 }}>
+                      Kode: {vehicle.kode_no || '-'}<br />
+                      Merek / jenis: {[vehicle.merek, vehicle.jenis].filter(Boolean).join(' / ') || '-'}
+                      {vehicle.nickname && <><br />Nama kendaraan: {vehicle.nickname}</>}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.7 }}>Belum ada kendaraan yang terhubung dengan supir ini. Hubungi admin untuk memperbarui data kendaraan.</p>
+          )}
+        </section>
+      )}
+
       {(activeModal === 'settings' || activeModal === 'location') && createPortal(
       <dialog
         ref={settingsDialogRef}
@@ -740,7 +782,7 @@ export default function Profile() {
       </dialog>, document.body)}
 
       {/* Reminder Settings Section */}
-      <div className="profile-section glass-panel">
+      {canUseReminders && <div className="profile-section glass-panel">
         <h3 className="section-title">Pengingat Absen</h3>
         <div className="settings-list">
           <button className="setting-btn" onClick={() => setActiveModal('reminder')}>
@@ -762,10 +804,10 @@ export default function Profile() {
             </div>
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* Reminder Modal */}
-      {activeModal === 'reminder' && (
+      {canUseReminders && activeModal === 'reminder' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
           <div style={{ background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', borderRadius: '20px', padding: '28px 24px', width: '100%', maxWidth: '400px', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }} className="fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>

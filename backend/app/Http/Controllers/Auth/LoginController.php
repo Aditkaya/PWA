@@ -43,7 +43,9 @@ class LoginController {
             return;
         }
 
-        $stmt = $this->db->prepare("SELECT id, username, password, is_approved, status FROM users WHERE username = ?");
+        $stmt = $this->db->prepare("SELECT u.id, u.username, u.password, u.is_approved, u.status,
+            k.nama_lengkap, k.pekerjaan, k.nik
+            FROM users u LEFT JOIN karyawans k ON k.id = u.karyawan_id WHERE u.username = ?");
         $stmt->execute([$username]);
         $user = $stmt->fetch();
 
@@ -100,7 +102,10 @@ class LoginController {
                     'token' => $token,
                     'user' => [
                         'id' => $user['id'],
-                        'username' => $user['username']
+                        'username' => $user['username'],
+                        'name' => $user['nama_lengkap'],
+                        'nik' => $user['nik'],
+                        'pekerjaan' => $user['pekerjaan']
                     ]
                 ]);
                 return;

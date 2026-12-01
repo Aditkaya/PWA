@@ -10,6 +10,8 @@ import { useToast } from '../contexts/ToastContext'
 import FaceRegistrationModal from '../components/FaceRegistrationModal'
 import Snowfall from '../components/Snowfall'
 import SnowToggle from '../components/SnowToggle'
+import { isDriver } from '../utils/driver'
+import { FileText } from 'lucide-react'
 
 export default function DashboardLayout() {
   const { logout } = useAuthStore()
@@ -26,13 +28,14 @@ export default function DashboardLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const [userGroup, setUserGroup] = useState('')
-  const [, setUserPekerjaan] = useState('')
+  const [userPekerjaan, setUserPekerjaan] = useState('')
   const [, setIsSupervisor] = useState(false)
   const [featurePermissions, setFeaturePermissions] = useState<Record<string, boolean> | null>(null)
   const [showFaceRegistration, setShowFaceRegistration] = useState(false)
   const [isClearingCache, setIsClearingCache] = useState(false)
   
   const { user } = useAuthStore()
+  const driver = isDriver(user?.pekerjaan) || isDriver(userPekerjaan)
 
   const fetchProfile = () => {
     if (user?.id) {
@@ -46,9 +49,7 @@ export default function DashboardLayout() {
             setUserPekerjaan(parsed.pekerjaan || '');
             setIsSupervisor(parsed.is_supervisor || false);
             setFeaturePermissions(parsed.feature_permissions || {});
-            if (parsed.is_face_verified === false) {
-              setShowFaceRegistration(true);
-            }
+            setShowFaceRegistration(parsed.is_face_verified === false && !isDriver(user.pekerjaan ?? parsed.pekerjaan));
           }
         }
       } catch {}
@@ -65,7 +66,7 @@ export default function DashboardLayout() {
               localStorage.setItem('cached_profile', JSON.stringify(data.data));
             } catch {}
             
-            if (data.data.is_face_verified === false) {
+            if (data.data.is_face_verified === false && !isDriver(data.data.pekerjaan)) {
               setShowFaceRegistration(true)
             } else {
               setShowFaceRegistration(false)
@@ -124,7 +125,7 @@ export default function DashboardLayout() {
   }
   
   return (
-    <div className="layout-container">
+    <div className={`layout-container${driver ? ' driver-layout' : ''}`}>
       <Snowfall />
       <header className="navbar" style={{ position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -198,6 +199,7 @@ export default function DashboardLayout() {
                   <span>{theme === 'dark' ? 'Tema Terang' : 'Tema Gelap'}</span>
                 </button>
                 <SnowToggle inMenu />
+                {!driver && <>
                 <button 
                   onClick={() => { 
                     setIsMenuOpen(false);
@@ -263,9 +265,11 @@ export default function DashboardLayout() {
                   </button>
                 )}
 
-                {(!featurePermissions || featurePermissions['amprahan'] !== false) && (
+                </>}
+
+                {!driver && (!featurePermissions || featurePermissions['amprahan'] !== false) && (
                   <>
-                    <button 
+                    {!driver && <button
                       onClick={() => { navigate('/amprahan'); setIsMenuOpen(false); }}
                       style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', borderRadius: '8px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 500 }}
                       onMouseEnter={(e) => e.currentTarget.style.background = 'var(--glass-bg)'}
@@ -273,7 +277,7 @@ export default function DashboardLayout() {
                     >
                       <ClipboardList size={18} />
                       <span>Permintaan Amprahan</span>
-                    </button>
+                    </button>}
                     <button 
                       onClick={() => { navigate('/amprahan/tanda-terima'); setIsMenuOpen(false); }}
                       style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', borderRadius: '8px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 500 }}
@@ -286,7 +290,7 @@ export default function DashboardLayout() {
                   </>
                 )}
 
-                {(!featurePermissions || featurePermissions['tanda_terima_asset'] !== false) && (
+                {!driver && (!featurePermissions || featurePermissions['tanda_terima_asset'] !== false) && (
                   <button
                     onClick={() => { navigate('/tanda-terima-asset'); setIsMenuOpen(false); }}
                     style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', borderRadius: '8px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 500 }}
@@ -328,19 +332,23 @@ export default function DashboardLayout() {
       </main>
       <nav className="bottom-nav">
         <button 
-          className={`nav-item ${location.pathname === '/' ? 'active' : ''}`}
+          className={`nav-item ${['/', '/dashboard-supir'].includes(location.pathname) ? 'active' : ''}`}
           onClick={() => navigate('/')}
         >
           <Home size={22} />
           <span>{t.home}</span>
         </button>
-        <button 
+        {driver && <button className={`nav-item ${location.pathname === '/surat-jalan' ? 'active' : ''}`} onClick={() => navigate('/surat-jalan')}>
+          <FileText size={22} />
+          <span>Surat Jalan</span>
+        </button>}
+        {!driver && <button
           className={`nav-item ${location.pathname === '/history' ? 'active' : ''}`}
           onClick={() => navigate('/history')}
         >
           <History size={22} />
           <span>{t.history}</span>
-        </button>
+        </button>}
         <button 
           className={`nav-item ${location.pathname === '/profile' ? 'active' : ''}`}
           onClick={() => navigate('/profile')}
@@ -361,7 +369,7 @@ export default function DashboardLayout() {
 
       {/* Mandatory Face Registration Modal */}
       <FaceRegistrationModal 
-        isOpen={showFaceRegistration} 
+        isOpen={showFaceRegistration && !isDriver(user?.pekerjaan) && !isDriver(userPekerjaan)}
         onSuccess={() => {
           setShowFaceRegistration(false);
           fetchProfile(); // Refresh profile to get the face_verification_url

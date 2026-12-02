@@ -15,6 +15,7 @@ interface KaryawanResult {
   id: number
   nik: string
   nama_lengkap: string
+  nama_panggilan: string | null
   has_account: boolean
   username: string | null
   is_approved: boolean | null
@@ -131,8 +132,7 @@ export default function Login() {
     setRegStep('form')
     setRegError('')
     setRegSuccess('')
-    // Pre-fill username from existing username if already has account (shouldn't happen, but safe)
-    setRegUsername('')
+    setRegUsername(k.nama_panggilan?.trim() ?? '')
     setRegPassword('')
     setRegConfirmPassword('')
   }

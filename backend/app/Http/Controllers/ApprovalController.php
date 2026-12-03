@@ -70,6 +70,8 @@ class ApprovalController {
                 SELECT p.id, p.karyawan_id, kr.nama_lengkap as pengaju, kr.nik, kr.pekerjaan, CONCAT('/uploads/avatars/avatar_', u.id, '.jpg') as foto_profil, 'Izin' as tipe, p.jenis_izin as jenis, p.tanggal_mulai, p.tanggal_selesai, p.waktu, p.alasan as keterangan, p.status, p.created_at, 
                        CASE 
                            WHEN p.lampiran IS NULL OR p.lampiran = '' THEN NULL
+                           WHEN p.lampiran LIKE 'izin-lampiran/%' THEN CONCAT('/storage/', p.lampiran)
+                           WHEN p.lampiran LIKE '/izin-lampiran/%' THEN CONCAT('/storage', p.lampiran)
                            WHEN p.lampiran LIKE 'http%' OR p.lampiran LIKE '/%' THEN p.lampiran
                            ELSE CONCAT('/', p.lampiran)
                        END as lampiran, 

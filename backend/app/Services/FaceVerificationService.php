@@ -13,7 +13,8 @@ class FaceVerificationService {
             return null;
         } catch (FaceVerificationException $e) {
             $reviewable = $e instanceof FaceMismatchException
-                || stripos($e->getMessage(), 'wajah tidak terdeteksi') !== false;
+                || stripos($e->getMessage(), 'wajah tidak terdeteksi') !== false
+                || stripos($e->getMessage(), 'Terdeteksi lebih dari satu wajah.') === 0;
             if (!$isOffline || $e->getCode() !== 422 || !$reviewable) {
                 throw $e;
             }

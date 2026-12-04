@@ -729,7 +729,7 @@ export default function CameraModal({ isOpen, onClose, onCapture, attendanceType
           <div style={{ width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
             {validationError ? (
               <div style={{ padding: '8px 16px', background: 'rgba(220, 38, 38, 0.95)', color: 'white', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 10px rgba(239, 68, 68, 0.4)' }}>
-                <AlertCircle size={16} /> Wajah tidak cocok. Silakan arahkan wajah Anda dan foto ulang.
+                <AlertCircle size={16} /> {validationError}
               </div>
             ) : canTakePhoto ? (
               <div style={{ padding: '8px 16px', background: 'rgba(34, 197, 94, 0.9)', color: 'white', borderRadius: '20px', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>

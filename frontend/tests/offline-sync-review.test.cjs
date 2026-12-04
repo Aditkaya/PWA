@@ -5,11 +5,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-test('retry sends yesterday rejected photo and timestamp unchanged, then removes queue after HRD review acceptance', async () => {
+for (const reason of ['Wajah tidak cocok dengan foto terdaftar.', 'Terdeteksi lebih dari satu wajah. Pastikan hanya Anda yang ada di kamera saat absen.']) {
+test(`retry preserves rejected evidence and clears queue after HRD review acceptance: ${reason}`, async () => {
   const original = {
     id: 'offline_yesterday', user_id: 1, tipe: 'Selesai Lembur',
     foto_base64: 'data:image/jpeg;base64,original-photo', waktu_offline: '2026-10-30 21:00:00',
-    created_at: 1, status: 'failed', error_message: 'Wajah tidak cocok dengan foto terdaftar.',
+    created_at: 1, status: 'failed', error_message: reason,
     latitude: -6.2, longitude: 106.8, gps_accuracy: 11, location_age_ms: 0,
   };
   const items = new Map([[original.id, original]]);
@@ -51,3 +52,4 @@ test('retry sends yesterday rejected photo and timestamp unchanged, then removes
   assert.equal(requests[0].form.get('is_offline'), '1');
   assert.equal(items.size, 0);
 });
+}

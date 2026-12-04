@@ -384,7 +384,8 @@ export default function HrdApproval() {
                     <h4>{item.pengaju}</h4>
                     <div className="approval-meta">
                       <span className="type-badge" style={{ color: getTypeColor(item.tipe), background: `color-mix(in srgb, ${getTypeColor(item.tipe)} 15%, transparent)` }}>
-                        {item.tipe}
+                        {item.tipe === 'Absensi Luar Radius' && item.keterangan?.includes('Foto absensi offline memerlukan pemeriksaan wajah oleh HRD:')
+                          ? 'Pemeriksaan Wajah Offline' : item.tipe}
                       </span>
                       <span className="bullet">•</span>
                       <span className="date-text">

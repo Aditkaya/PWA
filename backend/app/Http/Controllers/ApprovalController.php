@@ -328,6 +328,8 @@ class ApprovalController {
             
             $updateParams[] = $id;
 
+            $isLupa = ($tableName === 'persetujuan_absensi_lupas');
+            if ($isLupa) $pdo->beginTransaction();
             $stmt = $pdo->prepare("UPDATE $tableName SET $updateFields WHERE id = ?");
             $stmt->execute($updateParams);
 
@@ -358,11 +360,11 @@ class ApprovalController {
                 }
             }
 
-            $isLupa = ($tableName === 'persetujuan_absensi_lupas');
-            if ($isLupa && $isHRD && $newStatus === 'Disetujui') {
+            if ($isLupa && ($isHRD || $isSupervisor) && $newStatus === 'Disetujui') {
                 $stmtGet = $pdo->prepare("SELECT l.karyawan_id, l.tanggal, l.tipe_absen, l.waktu, l.alasan, k.nik FROM persetujuan_absensi_lupas l JOIN karyawans k ON l.karyawan_id = k.id WHERE l.id = ?");
                 $stmtGet->execute([$id]);
                 $lupaData = $stmtGet->fetch();
+                if (!$lupaData) throw new \PDOException('Data karyawan pengajuan lupa absen tidak ditemukan.');
                 
                 if ($lupaData) {
                     $kId = $lupaData['karyawan_id'];
@@ -449,8 +451,10 @@ class ApprovalController {
                 }
             }
 
+            if ($isLupa) $pdo->commit();
             echo json_encode(['message' => 'Status berhasil diperbarui']);
         } catch (\PDOException $e) {
+            if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
             http_response_code(500);
             error_log('Database error: ' . $e->getMessage());
             echo json_encode(['message' => 'Terjadi kesalahan pada server']);

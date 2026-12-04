@@ -1,5 +1,21 @@
 # Pembaruan production
 
+## Pemulihan Lupa Absen lama
+
+Pengajuan lama berstatus approved/Disetujui dapat dipulihkan ke absensis.
+Jalankan dari root proyek di server:
+
+```bash
+php backend/backfill_lupa_absen.php
+php backend/backfill_lupa_absen.php --apply
+```
+
+Perintah pertama melakukan simulasi dan rollback. Perintah kedua menyimpan.
+Tanggal, jam, dan alasan asli digunakan. Absensi yang sudah ada tidak diubah;
+pengajuan pending/ditolak tidak diproses. Hasil menampilkan jumlah inserted,
+existing dan invalid (perlu diperiksa). Aman dijalankan ulang tanpa menggandakan
+catatan untuk karyawan, tanggal dan jenis absensi yang sama.
+
 ## Pengembalian Asset
 
 Setelah menerima fitur Pengembalian Asset, jalankan sekali dari root project PWA:

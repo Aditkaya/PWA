@@ -11,6 +11,7 @@ import FaceRegistrationModal from '../components/FaceRegistrationModal'
 import Snowfall from '../components/Snowfall'
 import SnowToggle from '../components/SnowToggle'
 import { isDriver } from '../utils/driver'
+import { readApiJson } from '../utils/apiResponse'
 import { FileText } from 'lucide-react'
 
 export default function DashboardLayout() {
@@ -55,7 +56,7 @@ export default function DashboardLayout() {
       } catch {}
 
       fetch(`/api/profile?user_id=${user.id}`)
-        .then(res => res.json())
+        .then(readApiJson)
         .then(data => {
           if (data.data) {
             setUserGroup(data.data.grup || '')

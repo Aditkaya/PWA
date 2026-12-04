@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Camera, Loader2, AlertCircle, ScanFace } from 'lucide-react';
 import { useAuthStore } from '../store/auth.store';
 import { useToast } from '../contexts/ToastContext';
+import { readApiJson } from '../utils/apiResponse';
 import '../styles/cameramodal.css';
 
 interface FaceRegistrationModalProps {
@@ -129,8 +130,9 @@ export default function FaceRegistrationModal({ isOpen, onSuccess, onClose }: Fa
     try {
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
       const ctx = canvas.getContext('2d');
       if (!ctx || !canvas.width || !canvas.height) throw new Error('Kamera belum siap.');
       ctx.drawImage(video, 0, 0);
@@ -140,9 +142,8 @@ export default function FaceRegistrationModal({ isOpen, onSuccess, onClose }: Fa
         body: JSON.stringify({ user_id: user.id, image: canvas.toDataURL('image/jpeg', 0.9) }),
         signal: controller.signal,
       });
-      const data = await response.json();
+      await readApiJson(response);
       if (session !== sessionRef.current) return;
-      if (!response.ok) throw new Error(data.message || 'Gagal mendaftarkan wajah.');
       showToast('Wajah berhasil didaftarkan!', 'success');
       window.dispatchEvent(new Event('face-registered'));
       stopCamera();

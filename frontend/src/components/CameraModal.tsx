@@ -388,8 +388,9 @@ export default function CameraModal({ isOpen, onClose, onCapture, attendanceType
     
     // Draw verified frame to canvas
     const canvas = canvasRef.current;
-    canvas.width = video.width;
-    canvas.height = video.height;
+    const photoScale = Math.min(1, 1280 / Math.max(video.width, video.height));
+    canvas.width = Math.round(video.width * photoScale);
+    canvas.height = Math.round(video.height * photoScale);
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       capturingRef.current = false;

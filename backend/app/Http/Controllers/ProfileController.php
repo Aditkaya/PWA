@@ -97,29 +97,23 @@ class ProfileController {
 
                     if ($ltrimPath && file_exists($localTarget)) {
                         $profile['face_verification_url'] = '/' . $ltrimPath . '?v=' . rawurlencode((string) $profile['face_verified_at']);
-                        $profile['is_face_verified'] = true;
                     } elseif ($ltrimPath && defined('AYPSIS_PUBLIC_DIR') && file_exists(AYPSIS_PUBLIC_DIR . '/' . $ltrimPath)) {
                         $profile['face_verification_url'] = '/' . $ltrimPath . '?v=' . rawurlencode((string) $profile['face_verified_at']);
-                        $profile['is_face_verified'] = true;
                     } elseif (!empty($facePhotoBase64)) {
                         // Fallback gunakan data URL langsung dari DB
                         $profile['face_verification_url'] = $facePhotoBase64;
-                        $profile['is_face_verified'] = true;
                     } else {
-                        // Jika di local development dan face_verified_at sudah ada di DB, tetap anggap verified
-                        $isLocal = (isset($_SERVER['SERVER_NAME']) && in_array($_SERVER['SERVER_NAME'], ['localhost', '127.0.0.1'])) || (php_sapi_name() === 'cli');
-                        if ($isLocal && !empty($profile['face_verified_at'])) {
-                            $profile['face_verification_url'] = null;
-                            $profile['is_face_verified'] = true;
-                        } else {
-                            $profile['face_verification_url'] = null;
-                            $profile['is_face_verified'] = false; // Force re-registration if file is missing in production
-                        }
+                        $profile['face_verification_url'] = null;
                     }
                 } else {
                     $profile['face_verification_url'] = null;
-                    $profile['is_face_verified'] = false;
                 }
+                // Registration and reference availability are different states. A missing
+                // server file must not force an already registered user to register again.
+                $profile['face_reference_available'] = !empty($profile['face_verification_url']);
+                $profile['is_face_verified'] = !empty($profile['face_verified_at']);
+                $profile['face_reference_error'] = $profile['is_face_verified'] && !$profile['face_reference_available']
+                    ? 'Foto referensi wajah belum dapat diakses server. Hubungi IT/HRD untuk memulihkan foto.' : null;
                 // Hapus data base64 mentah dari array respons JSON agar payload jaringan tetap ringan
                 unset($profile['face_photo_base64']);
 

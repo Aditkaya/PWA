@@ -170,7 +170,7 @@ class FaceVerificationService {
         }
 
         if (!$reference || filesize($reference) > 2 * 1024 * 1024) {
-            throw new FaceVerificationException('Foto wajah terdaftar tidak dapat dibaca. Silakan daftar ulang.', 422);
+            throw new FaceVerificationException('Foto referensi wajah belum dapat diakses server. Hubungi IT/HRD untuk memulihkan foto.', 503);
         }
 
         $result = $this->request('/verify', [

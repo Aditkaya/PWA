@@ -15,6 +15,7 @@ import { translations } from '../../utils/translations'
 import { useToast } from '../../contexts/ToastContext'
 import { saveOfflineAttendance, getPendingOfflineCount, syncOfflineAttendances, getOfflineAttendances, type OfflineAttendanceItem } from '../../utils/offlineQueue'
 import { mergeAttendanceHistory, getOvertimeSession, type HistoryItem } from '../../utils/attendanceHistory'
+import { readApiJson } from '../../utils/apiResponse'
 import './dashboard.css'
 
 const NEWS_API_BASE = import.meta.env.VITE_API_URL ?? ''
@@ -504,7 +505,7 @@ export default function Dashboard() {
         })
 
         if (response.ok) {
-          const data = await response.json().catch(() => ({}));
+          const data = await readApiJson(response);
           if (data.status === 'Persetujuan' || data.is_approval) {
             showToast(data.message || 'Absensi di luar radius lokasi wajib dan memerlukan persetujuan.', 'info');
           } else {
@@ -519,8 +520,7 @@ export default function Dashboard() {
             attendanceCompleted = true;
             return;
           }
-          const data = await response.json().catch(() => ({}))
-          throw new Error(data.message || t.attendanceFailed)
+          await readApiJson(response)
         }
       } catch (fetchError: any) {
         const isOfflineLike = !navigator.onLine || 
@@ -632,6 +632,11 @@ export default function Dashboard() {
         </div>
       )}
 
+      {userProfile?.face_reference_error && (
+        <div className="warning-banner glass-panel" role="alert" style={{ padding: '12px 16px', marginBottom: '16px' }}>
+          {userProfile.face_reference_error}
+        </div>
+      )}
       <div className="clock-section">
         <div className="time">
           {time.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':')}

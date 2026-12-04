@@ -1,4 +1,5 @@
 // Utility untuk mengelola antrean absensi offline berbasis IndexedDB
+import { readApiJson } from './apiResponse';
 
 export interface OfflineAttendanceItem {
   id: string;
@@ -148,7 +149,7 @@ export async function syncOfflineAttendances(
       }).finally(() => clearTimeout(timeout));
 
       if (response.ok) {
-        const result = await response.json().catch(() => ({}));
+        const result = await readApiJson(response);
         // Hapus dari IndexedDB jika berhasil
         await removeOfflineAttendance(item.id);
         successCount++;
@@ -170,7 +171,7 @@ export async function syncOfflineAttendances(
     } catch (netErr: any) {
       // Jaringan terputus saat proses sync
       console.warn('Network error during sync:', netErr);
-      errors.push('Koneksi terputus saat sinkronisasi.');
+      errors.push(netErr instanceof Error ? netErr.message : 'Koneksi terputus saat sinkronisasi.');
       break; // Stop loop, coba lagi nanti
     }
 

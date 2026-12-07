@@ -44,8 +44,12 @@ class LoginController {
         }
 
         $stmt = $this->db->prepare("SELECT u.id, u.username, u.password, u.is_approved, u.status,
-            k.nama_lengkap, k.pekerjaan, k.nik
-            FROM users u LEFT JOIN karyawans k ON k.id = u.karyawan_id WHERE u.username = ?");
+            COALESCE(k.nama_lengkap, kt.nama_lengkap) AS nama_lengkap,
+            COALESCE(k.pekerjaan, kt.pekerjaan) AS pekerjaan,
+            COALESCE(k.nik, kt.nik) AS nik
+            FROM users u LEFT JOIN karyawans k ON k.id = u.karyawan_id
+            LEFT JOIN karyawan_tidak_tetaps kt ON kt.id = u.karyawan_tidak_tetap_id
+            WHERE u.username = ?");
         $stmt->execute([$username]);
         $user = $stmt->fetch();
 

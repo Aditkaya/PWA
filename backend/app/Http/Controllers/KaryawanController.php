@@ -38,8 +38,19 @@ class KaryawanController {
      * Returns karyawan data along with whether they already have a user account.
      */
     public function search($params) {
+        $type = $params['jenis_karyawan'] ?? 'tetap';
+        if (!in_array($type, ['tetap', 'tidak_tetap'], true)) {
+            http_response_code(400);
+            echo json_encode(['message' => 'Jenis karyawan tidak valid.']);
+            return;
+        }
+        $temporary = $type === 'tidak_tetap';
+        $table = $temporary ? 'karyawan_tidak_tetaps' : 'karyawans';
+        $link = $temporary ? 'karyawan_tidak_tetap_id' : 'karyawan_id';
+        $userId = $temporary ? 'NULL' : 'k.user_id';
+        $active = $temporary ? '(k.tanggal_berhenti IS NULL OR k.tanggal_berhenti > CURRENT_DATE)' : "(k.status = 'aktif' OR k.status = 'active')";
         $q      = trim($params['q'] ?? '');
-        $limit  = min((int)($params['limit'] ?? 15), 50);
+        $limit  = max(1, min((int)($params['limit'] ?? 15), 50));
 
         if (strlen($q) < 2) {
             http_response_code(400);
@@ -57,14 +68,13 @@ class KaryawanController {
                 k.nik,
                 k.nama_lengkap,
                 k.nama_panggilan,
-                k.status,
-                k.user_id             AS karyawan_user_id,
+                $userId               AS karyawan_user_id,
                 u.id                  AS user_id_from_users,
                 u.username,
                 u.is_approved
-            FROM karyawans k
-            LEFT JOIN users u ON u.karyawan_id = k.id
-            WHERE (k.status = 'aktif' OR k.status = 'active')
+            FROM $table k
+            LEFT JOIN users u ON u.$link = k.id
+            WHERE $active
               AND (k.nama_lengkap LIKE ? OR k.nik LIKE ?)
             ORDER BY k.nama_lengkap ASC
             LIMIT $limit

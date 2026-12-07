@@ -23,6 +23,13 @@ interface KaryawanResult {
 
 export default function Login() {
   const [view, setView] = useState<View>('login')
+  const [employeeType, setEmployeeType] = useState<'tetap' | 'tidak_tetap'>('tetap')
+  const searchVersion = useRef(0)
+
+  useEffect(() => () => {
+    searchVersion.current++
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
+  }, [])
 
   // ── Login state ──
   const [username, setUsername] = useState('')
@@ -102,28 +109,32 @@ export default function Login() {
 
   // ── Karyawan search (debounced) ──
   const handleSearchChange = useCallback((q: string) => {
+    const version = ++searchVersion.current
     setSearchQuery(q)
     setSearchError('')
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
 
     if (q.trim().length < 2) {
       setSearchResults([])
+      setIsSearching(false)
       return
     }
 
     setIsSearching(true)
     searchTimeoutRef.current = setTimeout(async () => {
       try {
-        const res = await api.get('/karyawans/search', { params: { q: q.trim(), limit: 15 } })
+        const res = await api.get('/karyawans/search', { params: { q: q.trim(), limit: 15, jenis_karyawan: employeeType } })
+        if (version !== searchVersion.current) return
         setSearchResults(res.data.data || [])
       } catch (err: any) {
+        if (version !== searchVersion.current) return
         setSearchError(err.response?.data?.message || 'Gagal mencari data karyawan.')
         setSearchResults([])
       } finally {
-        setIsSearching(false)
+        if (version === searchVersion.current) setIsSearching(false)
       }
     }, 400)
-  }, [])
+  }, [employeeType])
 
   const handleSelectKaryawan = (k: KaryawanResult) => {
     setSelectedKaryawan(k)
@@ -163,6 +174,7 @@ export default function Login() {
     try {
       await api.post('/register', {
         karyawan_id: selectedKaryawan.id,
+        jenis_karyawan: employeeType,
         username: regUsername,
         password: regPassword,
       })
@@ -178,6 +190,9 @@ export default function Login() {
 
   // ── Navigation helpers ──
   const switchToRegister = () => {
+    searchVersion.current++
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
+    setIsSearching(false)
     setLoginError('')
     setView('register')
     setRegStep('search')
@@ -327,6 +342,23 @@ export default function Login() {
               {/* ─── STEP 1: SEARCH ─── */}
               {regStep === 'search' && (
                 <div className="reg-search-section">
+                  <div className="form-group" style={{ marginBottom: 16 }}>
+                    <label htmlFor="reg-employee-type">Jenis Karyawan</label>
+                    <select id="reg-employee-type" className="form-input" value={employeeType}
+                      onChange={e => {
+                        searchVersion.current++
+                        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current)
+                        setEmployeeType(e.target.value as 'tetap' | 'tidak_tetap')
+                        setSearchQuery('')
+                        setSearchResults([])
+                        setSearchError('')
+                        setIsSearching(false)
+                      }}>
+                      <option value="tetap">Karyawan Tetap</option>
+                      <option value="tidak_tetap">Karyawan Tidak Tetap</option>
+                    </select>
+                    <p className="search-hint">Pilih jenis karyawan, lalu cari data Anda yang terdaftar di HRD. Akun baru perlu persetujuan admin sebelum dapat login.</p>
+                  </div>
                   <div className="search-input-wrapper">
                     <Search size={18} className="search-icon" />
                     <input
@@ -340,7 +372,7 @@ export default function Login() {
                     />
                     {isSearching && <Loader2 size={18} className="search-spinner" />}
                     {searchQuery && !isSearching && (
-                      <button className="search-clear" onClick={() => { setSearchQuery(''); setSearchResults([]) }}>
+                      <button className="search-clear" onClick={() => handleSearchChange('')}>
                         <X size={16} />
                       </button>
                     )}
@@ -405,6 +437,7 @@ export default function Login() {
                     <>
                       {/* Karyawan info card */}
                       <div className="karyawan-card">
+                        <p>{employeeType === 'tidak_tetap' ? 'Karyawan Tidak Tetap' : 'Karyawan Tetap'}</p>
                         <div className="karyawan-card-row">
                           <div className="karyawan-field">
                             <span className="karyawan-field-label">Nama Lengkap</span>

@@ -34,6 +34,17 @@ class RegisterController {
     }
 
     public function register($data) {
+        $type = $data['jenis_karyawan'] ?? 'tetap';
+        if (!in_array($type, ['tetap', 'tidak_tetap'], true)) {
+            http_response_code(400);
+            echo json_encode(['message' => 'Jenis karyawan tidak valid.']);
+            return;
+        }
+        $temporary = $type === 'tidak_tetap';
+        $table = $temporary ? 'karyawan_tidak_tetaps' : 'karyawans';
+        $link = $temporary ? 'karyawan_tidak_tetap_id' : 'karyawan_id';
+        $userIdColumn = $temporary ? 'NULL AS user_id' : 'user_id';
+        $active = $temporary ? '(tanggal_berhenti IS NULL OR tanggal_berhenti > CURRENT_DATE)' : "status IN ('aktif', 'active')";
         $karyawan_id = (int) ($data['karyawan_id'] ?? 0);
         $username    = trim($data['username'] ?? '');
         $password    = trim($data['password'] ?? '');
@@ -53,7 +64,7 @@ class RegisterController {
 
         // --- Check karyawan exists ---
         $stmtKar = $this->db->prepare(
-            "SELECT id, nik, nama_lengkap, user_id FROM karyawans WHERE id = ?"
+            "SELECT id, nik, nama_lengkap, $userIdColumn FROM $table WHERE id = ? AND $active"
         );
         $stmtKar->execute([$karyawan_id]);
         $karyawan = $stmtKar->fetch();
@@ -66,7 +77,7 @@ class RegisterController {
 
         // --- Guard: cek tabel users apakah sudah ada akun untuk karyawan ini ---
         $stmtHasUser = $this->db->prepare(
-            "SELECT id, username FROM users WHERE karyawan_id = ? LIMIT 1"
+            "SELECT id, username FROM users WHERE $link = ? LIMIT 1"
         );
         $stmtHasUser->execute([$karyawan_id]);
         $existingUser = $stmtHasUser->fetch();
@@ -98,18 +109,37 @@ class RegisterController {
         try {
             $this->db->beginTransaction();
 
+            // Serialize registration for the same employee, including simultaneous requests.
+            $lock = $this->db->prepare("SELECT id FROM $table WHERE id = ? AND $active FOR UPDATE");
+            $lock->execute([$karyawan_id]);
+            if (!$lock->fetchColumn()) {
+                $this->db->rollBack();
+                http_response_code(404);
+                echo json_encode(['message' => 'Data karyawan aktif tidak ditemukan.']);
+                return;
+            }
+            $stmtHasUser->execute([$karyawan_id]);
+            if ($stmtHasUser->fetch()) {
+                $this->db->rollBack();
+                http_response_code(409);
+                echo json_encode(['message' => 'Karyawan ini sudah memiliki akun.', 'has_account' => true]);
+                return;
+            }
+
             // 1. Insert user
             $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
             $stmtUser = $this->db->prepare(
-                "INSERT INTO users (username, password, role, is_approved, status, karyawan_id, created_at, updated_at)
+                "INSERT INTO users (username, password, role, is_approved, status, $link, created_at, updated_at)
                  VALUES (?, ?, 'karyawan', 0, 'pending', ?, NOW(), NOW())"
             );
             $stmtUser->execute([$username, $hashedPassword, $karyawan_id]);
             $userId = $this->db->lastInsertId();
 
             // 2. Link user back to karyawan
-            $stmtLink = $this->db->prepare("UPDATE karyawans SET user_id = ? WHERE id = ?");
-            $stmtLink->execute([$userId, $karyawan_id]);
+            if (!$temporary) {
+                $stmtLink = $this->db->prepare("UPDATE karyawans SET user_id = ? WHERE id = ?");
+                $stmtLink->execute([$userId, $karyawan_id]);
+            }
 
             $this->db->commit();
 

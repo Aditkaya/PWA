@@ -143,7 +143,15 @@ export default function IzinModal({ isOpen, onClose, userProfile, defaultType = 
           {defaultType === 'Izin 1/2 Hari' ? (
             <div className="form-group">
               <label><Calendar size={14} /> {t.date}</label>
-              <input type="date" value={tanggalMulai} readOnly className="input-readonly" />
+              <input
+                type="date"
+                value={tanggalMulai}
+                onChange={(e) => {
+                  setTanggalMulai(e.target.value);
+                  setTanggalSelesai(e.target.value);
+                }}
+                required
+              />
             </div>
           ) : (
             <div className="form-row">

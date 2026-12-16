@@ -28,6 +28,7 @@ const profileFields = [
   { key: 'status_perkawinan', label: 'Status Perkawinan', options: Object.fromEntries(
     ['Belum Kawin', 'Kawin', 'Cerai Hidup', 'Cerai Mati'].map(value => [value, value]),
   ) },
+  { key: 'status_pajak', label: 'Status Pajak' },
   { key: 'alamat', label: 'Alamat Jalan', type: 'text' },
   { key: 'rt_rw', label: 'RT/RW', type: 'text' },
   { key: 'kelurahan', label: 'Kelurahan', type: 'text' },
@@ -40,11 +41,10 @@ const profileFields = [
 
 const employeeProfileGroups = [
   {
-    title: 'Identitas dan Perpajakan',
+    title: 'Identitas',
     fields: [
       ['ktp', 'NIK KTP'],
       ['kk', 'Nomor Kartu Keluarga'],
-      ['status_pajak', 'Status Pajak'],
     ],
   },
   {
@@ -135,6 +135,7 @@ interface ReminderSettings {
 export default function Profile() {
   const { user, token } = useAuthStore()
   const [profileData, setProfileData] = useState<KaryawanData | null>(null)
+  const [taxStatuses, setTaxStatuses] = useState<{ nama_status: string; keterangan: string | null }[]>([])
   const [loading, setLoading] = useState(true)
   const driver = isDriver(profileData?.pekerjaan ?? user?.pekerjaan)
   const canUseReminders = !driver && (profileData !== null || user?.pekerjaan !== undefined)
@@ -257,10 +258,11 @@ export default function Profile() {
   const fetchProfile = async () => {
     if (!user?.id) return
     try {
-      const response = await fetch(`/api/profile?user_id=${user.id}`)
+      const response = await fetch(`/api/profile?user_id=${user.id}&include_tax_statuses=1`)
       if (response.ok) {
         const result = await response.json()
         setProfileData(result.data)
+        setTaxStatuses(result.tax_statuses ?? [])
       }
     } catch (error) {
       console.error("Failed to fetch profile", error)
@@ -587,7 +589,17 @@ export default function Profile() {
                     <div key={field.key} className={field.key === 'alamat' || field.key === 'alamat_lengkap' ? 'edit-profile-wide' : undefined}>
                       {field.key === 'alamat' && <h4>Alamat</h4>}
                       <label htmlFor={id}>{field.label}</label>
-                      {'options' in field ? (
+                      {field.key === 'status_pajak' ? (
+                        <select {...props} disabled={savingProfile || taxStatuses.length === 0}>
+                          <option value="">{taxStatuses.length ? 'Pilih status pajak' : 'Daftar status pajak tidak tersedia'}</option>
+                          {value && !taxStatuses.some(status => status.nama_status === value) && <option value={value}>{value}</option>}
+                          {taxStatuses.map(({ nama_status, keterangan }) => (
+                            <option key={nama_status} value={nama_status}>
+                              {keterangan ? `${nama_status} — ${keterangan}` : nama_status}
+                            </option>
+                          ))}
+                        </select>
+                      ) : 'options' in field ? (
                         <select {...props}>
                           <option value="">Pilih {field.label.toLowerCase()}</option>
                           {value && !Object.hasOwn(field.options, value) && <option value={value}>{value}</option>}

@@ -201,8 +201,19 @@ class ProfileController {
                     $profile['feature_permissions'] = [];
                 }
 
+                $response = ['data' => $profile];
+                if (($requestData['include_tax_statuses'] ?? '') === '1') {
+                    try {
+                        $response['tax_statuses'] = $pdo->query(
+                            'SELECT nama_status, keterangan FROM pajaks ORDER BY nama_status'
+                        )->fetchAll(PDO::FETCH_ASSOC);
+                    } catch (\PDOException $e) {
+                        error_log('Profile tax statuses: ' . $e->getMessage());
+                        $response['tax_statuses'] = [];
+                    }
+                }
                 http_response_code(200);
-                echo json_encode(['data' => $profile]);
+                echo json_encode($response);
             } else {
                 http_response_code(404);
                 echo json_encode(['message' => 'User tidak ditemukan']);
@@ -334,6 +345,7 @@ class ProfileController {
                 'jenis_kelamin' => 'Jenis kelamin',
                 'agama' => 'Agama',
                 'status_perkawinan' => 'Status perkawinan',
+                'status_pajak' => 'Status pajak',
                 'alamat' => 'Alamat jalan',
                 'rt_rw' => 'RT/RW',
                 'kelurahan' => 'Kelurahan',
@@ -382,6 +394,16 @@ class ProfileController {
                 http_response_code(404);
                 echo json_encode(['message' => 'Data karyawan tidak ditemukan']);
                 return;
+            }
+
+            if (isset($updates['status_pajak'])) {
+                $stmt = $pdo->prepare('SELECT nama_status FROM pajaks WHERE nama_status = ? LIMIT 1');
+                $stmt->execute([$updates['status_pajak']]);
+                $taxStatus = $stmt->fetchColumn();
+                if ($taxStatus === false) {
+                    throw new \InvalidArgumentException('Pilih status pajak dari daftar.');
+                }
+                $updates['status_pajak'] = $taxStatus;
             }
 
             if ($updates) {

@@ -334,6 +334,13 @@ class ProfileController {
                 'jenis_kelamin' => 'Jenis kelamin',
                 'agama' => 'Agama',
                 'status_perkawinan' => 'Status perkawinan',
+                'alamat' => 'Alamat jalan',
+                'rt_rw' => 'RT/RW',
+                'kelurahan' => 'Kelurahan',
+                'kecamatan' => 'Kecamatan',
+                'kabupaten' => 'Kabupaten / Kota',
+                'provinsi' => 'Provinsi',
+                'kode_pos' => 'Kode pos',
                 'alamat_lengkap' => 'Alamat lengkap',
             ];
             $options = [

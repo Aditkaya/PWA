@@ -27,13 +27,84 @@ const profileFields = [
   { key: 'status_perkawinan', label: 'Status Perkawinan', options: Object.fromEntries(
     ['Belum Kawin', 'Kawin', 'Cerai Hidup', 'Cerai Mati'].map(value => [value, value]),
   ) },
+  { key: 'alamat', label: 'Alamat Jalan', type: 'text' },
+  { key: 'rt_rw', label: 'RT/RW', type: 'text' },
+  { key: 'kelurahan', label: 'Kelurahan', type: 'text' },
+  { key: 'kecamatan', label: 'Kecamatan', type: 'text' },
+  { key: 'kabupaten', label: 'Kabupaten / Kota', type: 'text' },
+  { key: 'provinsi', label: 'Provinsi', type: 'text' },
+  { key: 'kode_pos', label: 'Kode Pos', type: 'text' },
   { key: 'alamat_lengkap', label: 'Alamat Lengkap', type: 'textarea' },
 ] as const
 
+const employeeProfileGroups = [
+  {
+    title: 'Identitas dan Perpajakan',
+    fields: [
+      ['ktp', 'NIK KTP'],
+      ['kk', 'Nomor Kartu Keluarga'],
+      ['status_pajak', 'Status Pajak'],
+    ],
+  },
+  {
+    title: 'Data Kepegawaian',
+    fields: [
+      ['nik', 'NIK Karyawan'],
+      ['cabang', 'Cabang'],
+      ['divisi', 'Divisi'],
+      ['departemen', 'Departemen'],
+      ['pekerjaan', 'Pekerjaan'],
+      ['posisi', 'Posisi'],
+      ['penempatan', 'Penempatan'],
+      ['status', 'Status Karyawan'],
+      ['supervisor', 'Supervisor'],
+      ['nik_supervisor', 'NIK Supervisor'],
+      ['tanggal_masuk', 'Tanggal Masuk'],
+      ['tanggal_masuk_sebelumnya', 'Tanggal Masuk Sebelumnya'],
+      ['tanggal_akhir_kontrak', 'Tanggal Akhir Kontrak'],
+      ['tanggal_berhenti', 'Tanggal Berhenti'],
+      ['tanggal_berhenti_sebelumnya', 'Tanggal Berhenti Sebelumnya'],
+    ],
+  },
+  {
+    title: 'Rekening Bank',
+    fields: [
+      ['nama_bank', 'Nama Bank'],
+      ['bank_cabang', 'Cabang Bank'],
+      ['akun_bank', 'Nomor Rekening'],
+      ['atas_nama', 'Nama Pemilik Rekening'],
+    ],
+  },
+  {
+    title: 'BPJS',
+    fields: [
+      ['jkn', 'Nomor BPJS Kesehatan / JKN'],
+      ['status_jkn', 'Status JKN'],
+      ['tipe_jkn', 'Tipe JKN'],
+      ['no_ketenagakerjaan', 'Nomor BPJS Ketenagakerjaan'],
+      ['status_bp_jamsostek', 'Status BPJS Ketenagakerjaan'],
+      ['tipe_bp_jamsostek', 'Tipe BPJS Ketenagakerjaan'],
+      ['cabang_bpjs', 'Cabang BPJS'],
+    ],
+  },
+  {
+    title: 'SIM dan MCU',
+    fields: [
+      ['no_sim', 'Nomor SIM'],
+      ['sim_berlaku_mulai', 'SIM Berlaku Mulai'],
+      ['sim_berlaku_sampai', 'SIM Berlaku Sampai'],
+      ['plat', 'Nomor Plat'],
+      ['tanggal_terbit_mcu', 'Tanggal Terbit MCU'],
+      ['tanggal_akhir_mcu', 'Tanggal Akhir MCU'],
+    ],
+  },
+] as const
+
 type ProfileField = typeof profileFields[number]['key']
+type EmployeeProfileField = typeof employeeProfileGroups[number]['fields'][number][0]
 type EditProfileForm = Partial<Record<ProfileField, string>>
 
-interface KaryawanData extends Partial<Record<ProfileField, string | null>> {
+interface KaryawanData extends Partial<Record<ProfileField | EmployeeProfileField, string | null>> {
   nik: string
   nama_lengkap: string
   email: string
@@ -41,8 +112,6 @@ interface KaryawanData extends Partial<Record<ProfileField, string | null>> {
   cabang: string
   pekerjaan: string
   divisi: string
-  tanggal_masuk?: string | null
-  no_ketenagakerjaan?: string | null
   avatar_url?: string
   avatar_updated_at?: string
   is_face_verified?: boolean
@@ -501,22 +570,6 @@ export default function Profile() {
                   </div>
                 )
               })}
-              <fieldset style={{ border: '1px solid var(--glass-border)', borderRadius: '10px', margin: 0, padding: '12px', display: 'grid', gap: '12px' }}>
-                <legend style={labelStyle}>Data Kepegawaian</legend>
-                {([
-                  ['NIK Karyawan', profileData.nik],
-                  ['Cabang', profileData.cabang],
-                  ['Divisi', profileData.divisi],
-                  ['Pekerjaan', profileData.pekerjaan],
-                  ['Tanggal Masuk', profileData.tanggal_masuk?.slice(0, 10)],
-                  ['No. BPJS Ketenagakerjaan', profileData.no_ketenagakerjaan],
-                ]).map(([label, value]) => (
-                  <label key={label} style={{ ...labelStyle, marginBottom: 0 }}>
-                    {label}
-                    <input style={{ ...inputStyle, marginTop: '6px' }} value={value || '—'} readOnly />
-                  </label>
-                ))}
-              </fieldset>
               <button
                 type="submit"
                 disabled={savingProfile}
@@ -525,6 +578,18 @@ export default function Profile() {
                 {savingProfile ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
                 {savingProfile ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
+              <p style={{ ...labelStyle, margin: 0 }}>Data berikut dikelola oleh HR.</p>
+              {employeeProfileGroups.map(({ title, fields }) => (
+                <fieldset key={title} style={{ border: '1px solid var(--glass-border)', borderRadius: '10px', margin: 0, padding: '12px', display: 'grid', gap: '12px' }}>
+                  <legend style={labelStyle}>{title}</legend>
+                  {fields.map(([key, label]) => (
+                    <label key={key} style={{ ...labelStyle, marginBottom: 0 }}>
+                      {label}
+                      <input style={{ ...inputStyle, marginTop: '6px' }} value={profileData[key] || '—'} readOnly />
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
             </form>
           </div>
         </div>

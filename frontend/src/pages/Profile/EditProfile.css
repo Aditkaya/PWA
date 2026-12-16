@@ -1,0 +1,227 @@
+.edit-profile-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(100% - 32px, 640px);
+  height: min(100dvh - 32px, 760px);
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--bg-accent);
+  color: var(--text-primary);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+}
+
+.edit-profile-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.edit-profile-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.edit-profile-header,
+.edit-profile-scroll,
+.edit-profile-footer {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+
+.edit-profile-header {
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.edit-profile-heading,
+.edit-profile-footer button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-profile-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.edit-profile-heading h3,
+.edit-profile-form h4,
+.edit-profile-review p {
+  margin: 0;
+}
+
+.edit-profile-dialog button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edit-profile-heading button {
+  display: grid;
+  width: 44px;
+  place-items: center;
+  background: transparent;
+}
+
+.edit-profile-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--glass-bg);
+}
+
+.edit-profile-switch button {
+  padding: 6px;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.edit-profile-switch button[aria-pressed="true"] {
+  background: var(--bg-accent);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+}
+
+.edit-profile-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+  padding-block: 16px;
+}
+
+.edit-profile-form,
+.edit-profile-review {
+  display: grid;
+  gap: 16px;
+}
+
+.edit-profile-form h4 {
+  padding-block: 12px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.edit-profile-form label,
+.edit-profile-review dt,
+.edit-profile-review p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.edit-profile-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.edit-profile-form :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 36%, transparent);
+  border-radius: 10px;
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+}
+
+.edit-profile-form select option {
+  background: var(--bg-accent);
+  color: var(--text-primary);
+}
+
+.edit-profile-form textarea {
+  resize: vertical;
+}
+
+.edit-profile-dialog :focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.edit-profile-review details {
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+}
+
+.edit-profile-review summary {
+  min-height: 44px;
+  padding: 12px;
+  box-sizing: border-box;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-profile-review dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.edit-profile-review dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.edit-profile-footer {
+  padding-top: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--glass-border);
+}
+
+.edit-profile-footer button {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  background: var(--accent-hover);
+  color: white;
+  font-weight: 700;
+}
+
+.edit-profile-footer p {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--danger-bg);
+  font-size: 0.875rem;
+}
+
+.edit-profile-dialog button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+@media (min-width: 560px) {
+  .edit-profile-form,
+  .edit-profile-review dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .edit-profile-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 559px) {
+  .edit-profile-dialog {
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+}

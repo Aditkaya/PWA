@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../Services/FaceVerificationService.php';
+require_once __DIR__ . '/../../Services/PwaSession.php';
 require_once __DIR__ . '/FeaturePermissionController.php';
 
 use Database;
+use App\Services\PwaSession;
 use PDO;
 use Exception;
 
@@ -311,38 +313,93 @@ class ProfileController {
     }
 
     public function updateProfile($requestData) {
-        $user_id     = $requestData['user_id'] ?? null;
-        $nama_lengkap = $requestData['nama_lengkap'] ?? null;
-        $email       = $requestData['email'] ?? null;
-        $no_hp       = $requestData['no_hp'] ?? null;
-
-        if (!$user_id) {
-            http_response_code(400);
-            echo json_encode(['message' => 'User ID diperlukan']);
-            return;
-        }
         try {
-            $pdo = Database::getConnection();
-            // Get karyawan_id from user
-            $stmt = $pdo->prepare("SELECT karyawan_id FROM users WHERE id = ?");
-            $stmt->execute([$user_id]);
-            $userData = $stmt->fetch();
+            $userId = PwaSession::userId();
+            if (!$userId) {
+                http_response_code(401);
+                echo json_encode(['message' => 'Sesi login berakhir. Silakan masuk kembali.']);
+                return;
+            }
+            if (!is_array($requestData)) {
+                throw new \InvalidArgumentException('Data profil tidak valid.');
+            }
 
-            if (!$userData || !$userData['karyawan_id']) {
+            $fields = [
+                'nama_lengkap' => 'Nama lengkap',
+                'nama_panggilan' => 'Nama panggilan',
+                'email' => 'Email',
+                'no_hp' => 'No. HP / WhatsApp',
+                'tempat_lahir' => 'Tempat lahir',
+                'tanggal_lahir' => 'Tanggal lahir',
+                'jenis_kelamin' => 'Jenis kelamin',
+                'agama' => 'Agama',
+                'status_perkawinan' => 'Status perkawinan',
+                'alamat_lengkap' => 'Alamat lengkap',
+            ];
+            $options = [
+                'jenis_kelamin' => ['L', 'P'],
+                'agama' => ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu'],
+                'status_perkawinan' => ['Belum Kawin', 'Kawin', 'Cerai Hidup', 'Cerai Mati'],
+            ];
+            $updates = [];
+            foreach (array_intersect_key($requestData, $fields) as $field => $input) {
+                if ($input !== null && !is_string($input)) {
+                    throw new \InvalidArgumentException($fields[$field] . ' tidak valid.');
+                }
+                $value = trim($input ?? '');
+                if ($value === '' && in_array($field, ['nama_lengkap', 'nama_panggilan'], true)) {
+                    throw new \InvalidArgumentException($fields[$field] . ' wajib diisi.');
+                }
+                if ($value !== '' && (
+                    mb_strlen($value) > 255
+                    || (isset($options[$field]) && !in_array($value, $options[$field], true))
+                    || ($field === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL))
+                )) {
+                    throw new \InvalidArgumentException($fields[$field] . ' tidak valid.');
+                }
+                if ($field === 'tanggal_lahir' && $value !== '') {
+                    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts)
+                        || (int) $parts[1] < 1000
+                        || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+                        throw new \InvalidArgumentException('Tanggal lahir tidak valid.');
+                    }
+                }
+                $updates[$field] = $value === '' ? null : $value;
+            }
+
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare('SELECT k.id FROM users u JOIN karyawans k ON k.id = u.karyawan_id WHERE u.id = ?');
+            $stmt->execute([$userId]);
+            $employeeId = $stmt->fetchColumn();
+            if (!$employeeId) {
                 http_response_code(404);
                 echo json_encode(['message' => 'Data karyawan tidak ditemukan']);
                 return;
             }
 
-            $karyawan_id = $userData['karyawan_id'];
-            $stmt = $pdo->prepare("UPDATE karyawans SET nama_lengkap = ?, email = ?, no_hp = ? WHERE id = ?");
-            $stmt->execute([$nama_lengkap, $email, $no_hp, $karyawan_id]);
+            if ($updates) {
+                $assignments = array_map(static fn ($field) => $field . ' = ?', array_keys($updates));
+                $stmt = $pdo->prepare('UPDATE karyawans SET ' . implode(', ', $assignments) . ' WHERE id = ?');
+                $stmt->execute([...array_values($updates), $employeeId]);
+            }
 
             http_response_code(200);
             echo json_encode(['message' => 'Profil berhasil diperbarui']);
+        } catch (\InvalidArgumentException $e) {
+            http_response_code(422);
+            echo json_encode(['message' => $e->getMessage()]);
         } catch (\PDOException $e) {
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                http_response_code(409);
+                echo json_encode(['message' => 'Email atau nama panggilan sudah digunakan.']);
+                return;
+            }
             http_response_code(500);
             error_log('Database error: ' . $e->getMessage());
+            echo json_encode(['message' => 'Terjadi kesalahan pada server']);
+        } catch (\RuntimeException $e) {
+            http_response_code(500);
+            error_log('Profile session error: ' . $e->getMessage());
             echo json_encode(['message' => 'Terjadi kesalahan pada server']);
         }
     }

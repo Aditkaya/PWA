@@ -13,7 +13,27 @@ import { useToast } from '../../contexts/ToastContext'
 import { Truck } from 'lucide-react'
 import { isDriver } from '../../utils/driver'
 
-interface KaryawanData {
+const profileFields = [
+  { key: 'nama_lengkap', label: 'Nama Lengkap', type: 'text', required: true },
+  { key: 'nama_panggilan', label: 'Nama Panggilan', type: 'text', required: true },
+  { key: 'email', label: 'Email', type: 'email' },
+  { key: 'no_hp', label: 'No. HP / WhatsApp', type: 'tel' },
+  { key: 'tempat_lahir', label: 'Tempat Lahir', type: 'text' },
+  { key: 'tanggal_lahir', label: 'Tanggal Lahir', type: 'date' },
+  { key: 'jenis_kelamin', label: 'Jenis Kelamin', options: { L: 'Laki-laki', P: 'Perempuan' } },
+  { key: 'agama', label: 'Agama', options: Object.fromEntries(
+    ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu'].map(value => [value, value]),
+  ) },
+  { key: 'status_perkawinan', label: 'Status Perkawinan', options: Object.fromEntries(
+    ['Belum Kawin', 'Kawin', 'Cerai Hidup', 'Cerai Mati'].map(value => [value, value]),
+  ) },
+  { key: 'alamat_lengkap', label: 'Alamat Lengkap', type: 'textarea' },
+] as const
+
+type ProfileField = typeof profileFields[number]['key']
+type EditProfileForm = Partial<Record<ProfileField, string>>
+
+interface KaryawanData extends Partial<Record<ProfileField, string | null>> {
   nik: string
   nama_lengkap: string
   email: string
@@ -21,6 +41,8 @@ interface KaryawanData {
   cabang: string
   pekerjaan: string
   divisi: string
+  tanggal_masuk?: string | null
+  no_ketenagakerjaan?: string | null
   avatar_url?: string
   avatar_updated_at?: string
   is_face_verified?: boolean
@@ -41,7 +63,7 @@ interface ReminderSettings {
 }
 
 export default function Profile() {
-  const { user } = useAuthStore()
+  const { user, token } = useAuthStore()
   const [profileData, setProfileData] = useState<KaryawanData | null>(null)
   const [loading, setLoading] = useState(true)
   const driver = isDriver(profileData?.pekerjaan ?? user?.pekerjaan)
@@ -67,7 +89,7 @@ export default function Profile() {
   const [isCropping, setIsCropping] = useState(false)
 
   // Edit profile form state
-  const [editForm, setEditForm] = useState({ nama_lengkap: '', email: '', no_hp: '' })
+  const [editForm, setEditForm] = useState<EditProfileForm>({})
   const [savingProfile, setSavingProfile] = useState(false)
 
   // Change password form state
@@ -176,28 +198,28 @@ export default function Profile() {
   }, [])
 
   const openEditProfile = () => {
-    setEditForm({
-      nama_lengkap: profileData?.nama_lengkap || '',
-      email: profileData?.email || '',
-      no_hp: profileData?.no_hp || '',
-    })
+    setEditForm({})
     setActiveModal('editProfile')
   }
 
   const handleSaveProfile = async () => {
-    if (!user?.id) return
+    if (!user?.id || savingProfile) return
+    if (Object.keys(editForm).length === 0) {
+      setActiveModal(null)
+      return
+    }
     setSavingProfile(true)
     try {
       const res = await fetch('/api/profile', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.id, ...editForm }),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
+        body: JSON.stringify(editForm),
       })
       const result = await res.json()
       if (res.ok) {
         showToast('Profil berhasil diperbarui!', 'success')
         setActiveModal(null)
-        fetchProfile()
+        await fetchProfile()
       } else {
         showToast(result.message || 'Gagal memperbarui profil', 'error')
       }
@@ -439,37 +461,71 @@ export default function Profile() {
       )}
 
       {/* Edit Profile Modal */}
-      {activeModal === 'editProfile' && (
+      {activeModal === 'editProfile' && profileData && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-          <div style={{ background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', borderRadius: '20px', padding: '28px 24px', width: '100%', maxWidth: '400px', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }} className="fade-in">
+          <div role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" style={{ background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', borderRadius: '20px', padding: '24px', width: '100%', maxWidth: '480px', maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }} className="fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Edit Profil</h3>
-              <button onClick={() => setActiveModal(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}>
+              <h3 id="edit-profile-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Edit Profil</h3>
+              <button aria-label="Tutup edit profil" disabled={savingProfile} onClick={() => setActiveModal(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}>
                 <X size={22} />
               </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label style={labelStyle}>Nama Lengkap</label>
-                <input style={inputStyle} value={editForm.nama_lengkap} onChange={e => setEditForm(p => ({ ...p, nama_lengkap: e.target.value }))} placeholder="Masukkan nama lengkap" />
-              </div>
-              <div>
-                <label style={labelStyle}>Email</label>
-                <input style={inputStyle} type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} placeholder="Masukkan email" />
-              </div>
-              <div>
-                <label style={labelStyle}>No. HP / WhatsApp</label>
-                <input style={inputStyle} type="tel" value={editForm.no_hp} onChange={e => setEditForm(p => ({ ...p, no_hp: e.target.value }))} placeholder="Masukkan nomor HP" />
-              </div>
+            <form onSubmit={e => { e.preventDefault(); void handleSaveProfile() }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {profileFields.map(field => {
+                const id = `edit-profile-${field.key}`
+                const value = editForm[field.key] ?? profileData[field.key] ?? ''
+                const props = {
+                  id,
+                  style: inputStyle,
+                  value: field.key === 'tanggal_lahir' ? value.slice(0, 10) : value,
+                  disabled: savingProfile,
+                  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+                    const nextValue = e.target.value
+                    setEditForm(previous => ({ ...previous, [field.key]: nextValue }))
+                  },
+                }
+                return (
+                  <div key={field.key}>
+                    <label htmlFor={id} style={labelStyle}>{field.label}</label>
+                    {'options' in field ? (
+                      <select {...props}>
+                        <option value="">Pilih {field.label.toLowerCase()}</option>
+                        {value && !Object.hasOwn(field.options, value) && <option value={value}>{value}</option>}
+                        {Object.entries(field.options).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                      </select>
+                    ) : field.type === 'textarea' ? (
+                      <textarea {...props} rows={3} maxLength={255} />
+                    ) : (
+                      <input {...props} type={field.type} maxLength={255} required={'required' in field && (Boolean(profileData[field.key]) || editForm[field.key] !== undefined)} />
+                    )}
+                  </div>
+                )
+              })}
+              <fieldset style={{ border: '1px solid var(--glass-border)', borderRadius: '10px', margin: 0, padding: '12px', display: 'grid', gap: '12px' }}>
+                <legend style={labelStyle}>Data Kepegawaian</legend>
+                {([
+                  ['NIK Karyawan', profileData.nik],
+                  ['Cabang', profileData.cabang],
+                  ['Divisi', profileData.divisi],
+                  ['Pekerjaan', profileData.pekerjaan],
+                  ['Tanggal Masuk', profileData.tanggal_masuk?.slice(0, 10)],
+                  ['No. BPJS Ketenagakerjaan', profileData.no_ketenagakerjaan],
+                ]).map(([label, value]) => (
+                  <label key={label} style={{ ...labelStyle, marginBottom: 0 }}>
+                    {label}
+                    <input style={{ ...inputStyle, marginTop: '6px' }} value={value || '—'} readOnly />
+                  </label>
+                ))}
+              </fieldset>
               <button
-                onClick={handleSaveProfile}
+                type="submit"
                 disabled={savingProfile}
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px', background: 'var(--accent-color)', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.95rem', cursor: savingProfile ? 'not-allowed' : 'pointer', opacity: savingProfile ? 0.7 : 1, marginTop: '4px' }}
               >
                 {savingProfile ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
                 {savingProfile ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
-            </div>
+            </form>
           </div>
         </div>
       )}
@@ -675,7 +731,7 @@ export default function Profile() {
         </div>
         {activeModal === 'location' ? <LocationStatus variant="banner" /> : (
         <div className="settings-list">
-          <button className="setting-btn" onClick={openEditProfile}>
+          <button className="setting-btn" onClick={openEditProfile} disabled={!profileData?.nik}>
             <div className="setting-btn-left">
               <div className="setting-icon-box blue">
                 <User size={20} />

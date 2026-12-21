@@ -5,7 +5,6 @@ import { useAuthStore } from '../../store/auth.store'
 import api from '../../services/axios'
 import './Login.css'
 import Snowfall from '../../components/Snowfall'
-import SnowToggle from '../../components/SnowToggle'
 import { isDriver } from '../../utils/driver'
 
 type View = 'login' | 'register'
@@ -530,7 +529,6 @@ export default function Login() {
             </>
           )}
 
-          <div className="login-snow-control"><SnowToggle /></div>
         </div>
       </div>
     </div>

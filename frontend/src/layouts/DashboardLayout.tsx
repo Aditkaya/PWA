@@ -9,7 +9,6 @@ import { translations } from '../utils/translations'
 import { useToast } from '../contexts/ToastContext'
 import FaceRegistrationModal from '../components/FaceRegistrationModal'
 import Snowfall from '../components/Snowfall'
-import SnowToggle from '../components/SnowToggle'
 import { isDriver } from '../utils/driver'
 import { readApiJson } from '../utils/apiResponse'
 import { FileText } from 'lucide-react'
@@ -199,7 +198,6 @@ export default function DashboardLayout() {
                   {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                   <span>{theme === 'dark' ? 'Tema Terang' : 'Tema Gelap'}</span>
                 </button>
-                <SnowToggle inMenu />
                 {!driver && <>
                 <button 
                   onClick={() => { 

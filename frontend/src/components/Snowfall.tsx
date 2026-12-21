@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { useSnowStore } from '../store/snow.store'
 import '../styles/snowfall.css'
 
 // Fixed variation keeps the decoration stable across navigation and renders.
@@ -13,7 +12,6 @@ const flakes = Array.from({ length: 36 }, (_, index) => ({
 } as CSSProperties))
 
 export default function Snowfall({ fullWidth = false }: { fullWidth?: boolean }) {
-  const enabled = useSnowStore(state => state.enabled)
   const [hidden, setHidden] = useState(document.hidden)
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
@@ -29,7 +27,7 @@ export default function Snowfall({ fullWidth = false }: { fullWidth?: boolean })
     }
   }, [])
 
-  if (!enabled || reducedMotion || hidden) return null
+  if (reducedMotion || hidden) return null
 
   return (
     <div className={`pwa-snowfall${fullWidth ? ' pwa-snowfall--full' : ''}`} aria-hidden="true">

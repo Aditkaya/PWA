@@ -83,11 +83,23 @@ body {
   max-width: 480px; /* Constrain to mobile width */
   width: 100%;
   margin: 0 auto; /* Center on screen */
-  background: radial-gradient(circle at 50% 0%, var(--radial-start) 0%, var(--bg-color) 60%);
-  background-attachment: fixed;
+  background-color: #0b213b;
+  isolation: isolate;
   box-shadow: none;
   position: relative;
   overflow-x: hidden;
+}
+
+.layout-container::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #0b213b url('/images/Elegant%20Christmas%20Night%20Landscape.png') center / cover no-repeat;
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Page Transition Animations */

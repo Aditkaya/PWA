@@ -208,7 +208,7 @@ export default function DashboardLayout() {
                     }
                     toggleOvertimeMode(); 
                   }}
-                  style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'transparent', border: 'none', color: isOvertimeMode ? '#fb923c' : 'var(--text-primary)', cursor: 'pointer', borderRadius: '8px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 500, opacity: userGroup.toUpperCase().includes('LEMBUR') ? 1 : 0.5 }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'transparent', border: 'none', color: isOvertimeMode ? '#f2d49b' : 'var(--text-primary)', cursor: 'pointer', borderRadius: '8px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 500, opacity: userGroup.toUpperCase().includes('LEMBUR') ? 1 : 0.5 }}
                   onMouseEnter={(e) => e.currentTarget.style.background = 'var(--glass-bg)'}
                   onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                 >

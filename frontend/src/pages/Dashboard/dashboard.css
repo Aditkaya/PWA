@@ -160,9 +160,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(249, 115, 22, 0.15); /* orange-500 with opacity */
-  color: #fb923c; /* orange-400 */
-  border: 1px solid rgba(249, 115, 22, 0.3);
+  background: linear-gradient(135deg, rgba(29, 61, 88, 0.92), rgba(10, 31, 53, 0.94));
+  color: var(--winter-gold);
+  border: 1px solid var(--winter-border);
   padding: 10px 16px;
   border-radius: 12px;
   font-weight: 700;
@@ -171,20 +171,21 @@
   margin-bottom: 16px;
 }
 
-.btn-attendance.overtime-in {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  box-shadow: 0 4px 15px rgba(234, 88, 12, 0.3);
+.dashboard .btn-attendance.overtime-in {
+  background: linear-gradient(135deg, #efd5a0, #cfaa68);
+  color: #102b45;
+  border-color: #f3dfb7;
+  box-shadow: 0 4px 15px rgba(2, 12, 25, 0.22);
 }
-.btn-attendance.overtime-in:not(:disabled):hover {
-  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+.dashboard .btn-attendance.overtime-in svg {
+  color: currentColor;
+}
+.dashboard .btn-attendance.overtime-in:not(:disabled):hover {
+  background: linear-gradient(135deg, #f6e3bc, #dfbd7e);
 }
 
-.btn-attendance.overtime-out {
-  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
-  box-shadow: 0 4px 15px rgba(225, 29, 72, 0.3);
-}
-.btn-attendance.overtime-out:not(:disabled):hover {
-  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+.dashboard .btn-attendance.overtime-out {
+  color: var(--winter-gold);
 }
 
 .announcement-ticker {

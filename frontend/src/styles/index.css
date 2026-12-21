@@ -97,9 +97,14 @@ body {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  background: #0b213b url('/images/Elegant%20Christmas%20Night%20Landscape.png') center / cover no-repeat;
+  background: #0b213b url('../assets/christmas-night.png') center / cover no-repeat;
   pointer-events: none;
-  z-index: -1;
+  z-index: 0;
+}
+
+.layout-container > .main-content {
+  position: relative;
+  z-index: 1;
 }
 
 /* Page Transition Animations */

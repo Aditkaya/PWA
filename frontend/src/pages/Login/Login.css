@@ -6,7 +6,7 @@
   padding: 20px; /* Add padding to prevent touching edges on small screens */
   box-sizing: border-box;
   background-color: #0b213b;
-  background-image: url('/images/Elegant%20Christmas%20Night%20Landscape.png');
+  background-image: url('../../assets/christmas-night.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -63,7 +63,7 @@
   content: '';
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
-  background-image: url('/images/Elegant%20Christmas%20Night%20Landscape.png');
+  background-image: url('../../assets/christmas-night.png');
   background-size: cover;
   background-position: left center;
   opacity: 0.15;

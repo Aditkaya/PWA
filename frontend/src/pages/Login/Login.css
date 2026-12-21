@@ -253,9 +253,9 @@
 }
 
 .btn-login {
-  background: #0284c7;
-  color: white;
-  border: none;
+  background: linear-gradient(135deg, #efd5a0, #cfaa68);
+  color: #102b45;
+  border: 1px solid #f3dfb7;
   padding: 14px;
   border-radius: 8px;
   font-size: 1.05rem;
@@ -266,7 +266,12 @@
 }
 
 .btn-login:hover {
-  background: #0369a1;
+  background: linear-gradient(135deg, #f6e3bc, #dfbd7e);
+}
+
+.btn-login:focus-visible {
+  outline: 2px solid #efd5a0;
+  outline-offset: 3px;
 }
 
 .btn-login:active {

@@ -830,10 +830,9 @@ export default function Dashboard() {
                     <button
                       className="btn-leave"
                       onClick={() => navigate('/it/admin')}
-                      style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1))', borderColor: 'rgba(99,102,241,0.3)' }}
                     >
                       <Shield size={20} strokeWidth={1.5} color="#6366f1" />
-                      <span style={{ color: '#6366f1' }}>IT Admin</span>
+                      <span>IT Admin</span>
                     </button>
                   )}
                 </>

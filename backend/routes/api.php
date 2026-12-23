@@ -4,21 +4,8 @@ date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../config/database.php';
 
-// Load .env file jika ada (simple key=value parser, tanpa dependency)
-$envFile = __DIR__ . '/../.env';
-if (file_exists($envFile)) {
-    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || $line[0] === '#') continue;
-        if (strpos($line, '=') !== false) {
-            [$key, $val] = explode('=', $line, 2);
-            $key = trim($key); $val = trim($val);
-            if ($key !== '' && getenv($key) === false) {
-                putenv("$key=$val");
-            }
-        }
-    }
-}
+require_once __DIR__ . '/../config/environment.php';
+require_once __DIR__ . '/../app/Services/AypsisImageMirror.php';
 
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -166,6 +153,15 @@ if ($isSpaRoute && $frontendDistDir) {
 
 // Only uploaded and storage files are public. Configuration, service tokens and AI models
 // must never be exposed through this PHP router's static-file handler.
+if (strpos($uri, '/uploads/') === 0 || strpos($uri, '/storage/') === 0) {
+    $imageRequestUri = $uri;
+    $normalizedImagePath = \App\Services\AypsisImageMirror::normalizePath($uri);
+    if ($normalizedImagePath === null) {
+        http_response_code(400);
+        exit();
+    }
+    $uri = $normalizedImagePath;
+}
 $file_path = null;
 if (strpos($uri, '/uploads/') === 0 || strpos($uri, '/storage/') === 0) {
     // Cek di PWA_BACKEND_UPLOADS_DIR (uploads/ lokal) -- hilangkan prefix /uploads dari URI
@@ -199,78 +195,15 @@ if (strpos($uri, '/uploads/') === 0 || strpos($uri, '/storage/') === 0) {
         }
     }
 
-    // ── LAZY MIRROR ────────────────────────────────────────────────────────────
-    // Jika file tidak ada di lokal, coba salin dari server AYPSIS.
-    // Prioritas: (1) copy langsung dari filesystem AYPSIS_PUBLIC_DIR (jika server sama)
-    //            (2) fetch via HTTP dari AYPSIS_BASE_URL (jika server berbeda)
-    // Setelah berhasil, file tersimpan di PWA_BACKEND_UPLOADS_DIR untuk request berikutnya.
-    if ($file_path === null
-        && strpos($uri, '/uploads/') === 0
-        && defined('PWA_BACKEND_UPLOADS_DIR')
-    ) {
-        $mirrorAllowed = in_array(
-            strtolower(pathinfo($uri, PATHINFO_EXTENSION)),
-            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']
-        );
-
-        if ($mirrorAllowed) {
-            $subPath   = substr($uri, strlen('/uploads/'));   // path relatif dari uploads/
-            $localDir  = rtrim(PWA_BACKEND_UPLOADS_DIR, '/\\') . DIRECTORY_SEPARATOR
-                         . str_replace('/', DIRECTORY_SEPARATOR, dirname($subPath));
-            $localFile = rtrim(PWA_BACKEND_UPLOADS_DIR, '/\\') . DIRECTORY_SEPARATOR
-                         . str_replace('/', DIRECTORY_SEPARATOR, $subPath);
-
-            // Buat direktori tujuan jika belum ada
-            if (!is_dir($localDir)) {
-                @mkdir($localDir, 0775, true);
-            }
-
-            $mirrorOk = false;
-
-            // ── Prioritas 1: copy langsung dari filesystem AYPSIS_PUBLIC_DIR ──
-            $aypsisSrcFile = rtrim(AYPSIS_PUBLIC_DIR, '/\\') . DIRECTORY_SEPARATOR
-                             . str_replace('/', DIRECTORY_SEPARATOR, 'uploads/' . $subPath);
-            if (!$mirrorOk && file_exists($aypsisSrcFile)) {
-                if (@copy($aypsisSrcFile, $localFile)) {
-                    error_log("[PWA mirror] Copied $aypsisSrcFile → $localFile");
-                    $mirrorOk  = true;
-                    $file_path = $localFile;
-                }
-            }
-
-            // ── Prioritas 2: fetch via HTTP dari AYPSIS_BASE_URL ──────────────
-            if (!$mirrorOk) {
-                $aypsisBaseUrl = rtrim(getenv('AYPSIS_BASE_URL') ?: '', '/');
-                if ($aypsisBaseUrl) {
-                    $remoteUrl = $aypsisBaseUrl . $uri;
-                    $ctx = stream_context_create(['http' => [
-                        'timeout'         => 10,
-                        'follow_location' => true,
-                        'ignore_errors'   => true,
-                    ]]);
-                    $imageData = @file_get_contents($remoteUrl, false, $ctx);
-                    $httpOk = false;
-                    if ($imageData !== false && isset($http_response_header)) {
-                        foreach ($http_response_header as $h) {
-                            if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m) && (int)$m[1] === 200) {
-                                $httpOk = true;
-                                break;
-                            }
-                        }
-                    }
-                    if ($httpOk && $imageData !== false) {
-                        file_put_contents($localFile, $imageData);
-                        error_log("[PWA mirror] Fetched $remoteUrl → $localFile");
-                        $mirrorOk  = true;
-                        $file_path = $localFile;
-                    } else {
-                        error_log("[PWA mirror] HTTP fetch failed for $remoteUrl");
-                    }
-                }
-            }
-        }
+    // Resolve missing uploads and Laravel storage images through the same checked mirror.
+    // Do not serve HTML/error bodies left behind by an older failed download.
+    if ($file_path !== null && in_array(strtolower(pathinfo($uri, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif']) && @getimagesize($file_path) === false) {
+        error_log('[PWA image] Invalid cached image: ' . $file_path);
+        $file_path = null;
     }
-    // ── END LAZY MIRROR ────────────────────────────────────────────────────────
+    if ($file_path === null && defined('PWA_BACKEND_UPLOADS_DIR')) {
+        $file_path = \App\Services\AypsisImageMirror::resolve($imageRequestUri, PWA_BACKEND_UPLOADS_DIR, AYPSIS_PUBLIC_DIR);
+    }
 
 }
 
@@ -305,6 +238,15 @@ if ($file_path !== null) {
     }
     header("Content-Type: $mime");
     readfile($file_path);
+    exit();
+}
+
+// Missing images must return an HTTP failure instead of an API/SPA response.
+if (strpos($uri, '/uploads/') === 0 || strpos($uri, '/storage/') === 0) {
+    error_log('[PWA image] Not found: ' . $uri);
+    http_response_code(404);
+    header('Cache-Control: no-store');
+    echo json_encode(['message' => 'Gambar tidak ditemukan']);
     exit();
 }
 

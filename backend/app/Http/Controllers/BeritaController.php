@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 require_once __DIR__ . '/../../../config/database.php';
+require_once __DIR__ . '/../../../config/environment.php';
+require_once __DIR__ . '/../../Services/AypsisImageMirror.php';
 
 use PDO;
 
@@ -72,7 +74,7 @@ class BeritaController
             }
 
             foreach ($beritas as &$item) {
-                $item['gambar_url'] = !empty($item['gambar']) ? $this->buildImageUrl($item['gambar']) : null;
+                $item['gambar_url'] = !empty($item['gambar']) ? $this->buildImageUrl($item['gambar'], $item['tipe'] ?? null) : null;
                 $item['konten_singkat'] = mb_substr(strip_tags((string)$item['konten']), 0, 120);
             }
             unset($item);
@@ -115,7 +117,7 @@ class BeritaController
                 return;
             }
 
-            $berita['gambar_url'] = !empty($berita['gambar']) ? $this->buildImageUrl($berita['gambar']) : null;
+            $berita['gambar_url'] = !empty($berita['gambar']) ? $this->buildImageUrl($berita['gambar'], $berita['tipe'] ?? null) : null;
 
             http_response_code(200);
             echo json_encode(['success' => true, 'data' => $berita]);
@@ -126,25 +128,24 @@ class BeritaController
         }
     }
 
-    private function buildImageUrl(string $path): string
+    private function buildImageUrl(string $path, ?string $type = null): string
     {
         $path = trim($path);
         if (empty($path)) {
             return '';
         }
 
-        // URL lengkap (http/https) → langsung pakai
+        // Known AYPSIS URLs use the PWA mirror too; other origins remain unchanged.
         if (preg_match('#^https?://#i', $path)) {
-            return $path;
+            if (strcasecmp((string) parse_url($path, PHP_URL_HOST), (string) parse_url(\App\Services\AypsisImageMirror::baseUrl(), PHP_URL_HOST)) !== 0) return $path;
+            $path = parse_url($path, PHP_URL_PATH) ?: '';
         }
 
-        // Hapus leading slashes
-        $cleanPath = ltrim($path, '/');
+        $cleanPath = ltrim(rawurldecode($path), '/');
+        $encode = static fn(string $value): string => implode('/', array_map('rawurlencode', explode('/', $value)));
 
         $uploadBaseDir = defined('UPLOAD_BASE_DIR') ? rtrim(UPLOAD_BASE_DIR, '/') : null;
         $aypsisPubDir  = defined('AYPSIS_PUBLIC_DIR') ? rtrim(AYPSIS_PUBLIC_DIR, '/') : '/var/www/aypsis/public';
-        // URL server AYPSIS (set via env AYPSIS_BASE_URL, misal: https://aypsis.perusahaan.com)
-        $aypsisBaseUrl = rtrim(getenv('AYPSIS_BASE_URL') ?: '', '/');
 
         // Kumpulkan semua base directory yang perlu dicek (unik)
         $baseDirs = array_unique(array_filter([$uploadBaseDir, $aypsisPubDir]));
@@ -154,7 +155,7 @@ class BeritaController
         // Lazy mirror di api.php akan otomatis fetch dari AYPSIS_BASE_URL
         // jika file belum ada secara lokal di PWA_BACKEND_UPLOADS_DIR.
         if (str_starts_with($cleanPath, 'uploads/') || str_starts_with($cleanPath, 'storage/')) {
-            return '/' . $cleanPath;
+            return $encode('/' . $cleanPath);
         }
 
         // Jika path hanya nama file atau subfolder tanpa prefix,
@@ -169,12 +170,13 @@ class BeritaController
         foreach ($baseDirs as $base) {
             foreach ($candidates as $candidate) {
                 if (file_exists($base . '/' . $candidate)) {
-                    return '/' . $candidate;
+                    return $encode('/' . $candidate);
                 }
             }
         }
 
-        // Tidak ditemukan di filesystem → fallback ke uploads/berita/ agar URL tetap terbentuk
-        return '/uploads/berita/' . $cleanPath;
+        // Legacy filename-only values must use the content's own upload folder.
+        $folder = strtolower(trim($type ?? '')) === 'pamflet' ? 'pamflet' : 'berita';
+        return $encode('/uploads/' . $folder . '/' . $cleanPath);
     }
 }

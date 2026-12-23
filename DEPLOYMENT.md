@@ -99,7 +99,7 @@ AYPSIS_PUBLIC_DIR=/var/www/aypsis/public
 # URL publik server AYPSIS — digunakan sebagai fallback gambar pamflet/berita
 # yang disimpan di server AYPSIS dan tidak ada salinannya di server PWA.
 # Contoh: https://sistem.perusahaan.com
-AYPSIS_BASE_URL=https://DOMAIN-AYPSIS-ANDA
+AYPSIS_BASE_URL=https://aypsis.ayp.co.id
 ```
 
 > **Penting**: File `.env` tidak boleh di-commit ke Git karena berisi konfigurasi
@@ -113,8 +113,40 @@ Gambar berita dan pamflet yang diupload melalui sistem AYPSIS disimpan di
 `AYPSIS_PUBLIC_DIR/uploads/pamflet/`. Backend PWA akan otomatis menggunakan
 `AYPSIS_BASE_URL` sebagai fallback URL jika file tidak ditemukan secara lokal.
 
-Pastikan domain AYPSIS mengizinkan CORS untuk gambar (`Access-Control-Allow-Origin`)
-agar browser dapat menampilkan gambar dari domain tersebut di halaman PWA.
+Gambar AYPSIS dilayani melalui domain PWA; download dari AYPSIS dilakukan oleh
+backend dan tidak memerlukan konfigurasi CORS browser.
+
+### Diagnostik gambar berita/pamflet
+
+Jika `AYPSIS_BASE_URL` tidak diisi, backend memakai `https://aypsis.ayp.co.id`.
+Jika sudah ada konfigurasi lama di environment server atau `backend/.env`, pastikan
+nilainya juga menggunakan domain tersebut. Nilai environment server mendapat prioritas.
+URL `/uploads/` dan `/storage/` dilayani melalui PWA sehingga browser tidak perlu
+mengambil gambar dari AYPSIS secara langsung.
+
+Untuk mengambil contoh kolom `gambar`, URL `gambar_url`, URL sumber AYPSIS,
+respons HTTP sumber, dan validitas gambarnya, jalankan di server PWA:
+
+```bash
+php backend/check_berita_images.php
+```
+
+Untuk sekaligus memeriksa download dan penulisan cache dengan identitas proses PHP
+(sesuaikan `www-data` dengan user PHP/web server):
+
+```bash
+sudo -u www-data php backend/check_berita_images.php --mirror
+```
+
+`mirror_file` yang terisi menunjukkan file berhasil tersedia secara lokal.
+Pastikan folder `backend/uploads` (atau `PWA_BACKEND_UPLOADS_DIR`) dan subfoldernya
+dapat ditulis oleh user PHP. Periksa juga izin membaca file serta menelusuri folder.
+Jangan memakai izin `777`. Request gambar yang gagal menghasilkan HTTP 404 dengan
+`Cache-Control: no-store`. Log PHP bertanda `[PWA image]` mencatat URL sumber,
+status HTTP, masalah download/TLS, direktori tidak dapat ditulis, atau kegagalan
+penyimpanan. HTTP 200 berisi halaman HTML/login tidak diterima sebagai gambar.
+Jika sumber gagal, gunakan `source_url`, `http_status`, dan `error` dari diagnostik
+untuk menelusuri file atau konfigurasi static file di project AYPSIS.
 
 ---
 

@@ -157,6 +157,7 @@ export default function History() {
     const dayEvents = historyData.filter(event => event.date === dateString)
     const dayPermohonan = permohonanData.filter(p => {
       const isApproved = p.status.toLowerCase() === 'disetujui' || p.status.toLowerCase() === 'approved';
+      if (p.tipe === 'Cuti' && new Date(`${dateString}T00:00:00Z`).getUTCDay() === 0) return false;
       return p.tanggal_mulai <= dateString && p.tanggal_selesai >= dateString && isApproved;
     })
     

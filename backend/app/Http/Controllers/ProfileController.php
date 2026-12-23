@@ -139,7 +139,7 @@ class ProfileController {
                     try {
                         $stmtCutiLeave = $pdo->prepare("SELECT id FROM cutis WHERE karyawan_id = ? AND (LOWER(status) = 'approved' OR LOWER(status) = 'disetujui') AND ? BETWEEN tanggal_mulai AND tanggal_selesai LIMIT 1");
                         $stmtCutiLeave->execute([$karyawanId, $today]);
-                        if ($stmtCutiLeave->fetch()) {
+                        if ($stmtCutiLeave->fetch() && date('w', strtotime($today)) !== '0') {
                             $profile['has_full_day_leave'] = true;
                         }
                     } catch (\Throwable $e) {}

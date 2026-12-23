@@ -202,7 +202,7 @@ class AttendanceController {
             $stmtCutiLeave = $pdo->prepare("SELECT id FROM cutis WHERE karyawan_id = ? AND (LOWER(status) = 'approved' OR LOWER(status) = 'disetujui') AND ? BETWEEN tanggal_mulai AND tanggal_selesai LIMIT 1");
             $stmtCutiLeave->execute([$karyawan_id, $today]);
             
-            if ($stmtLeave->fetch() || $stmtCutiLeave->fetch()) {
+            if ($stmtLeave->fetch() || ($stmtCutiLeave->fetch() && date('w', strtotime($today)) !== '0')) {
                 http_response_code(403);
                 echo json_encode(['message' => 'Anda tidak dapat melakukan absensi karena sedang dalam masa Izin/Cuti.']);
                 return;

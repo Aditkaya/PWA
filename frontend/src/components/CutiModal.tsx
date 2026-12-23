@@ -42,7 +42,14 @@ export default function CutiModal({ isOpen, onClose, userProfile }: CutiModalPro
       return;
     }
     
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    let diffDays = 0;
+    for (const date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+      if (date.getUTCDay() !== 0) diffDays++;
+    }
+    if (diffDays === 0) {
+      showToast('Hari Minggu tidak dihitung sebagai cuti. Pilih tanggal selain hari Minggu.', 'error');
+      return;
+    }
     const sisaCuti = userProfile?.sisa_cuti ?? 0;
 
     if (diffDays > sisaCuti) {
@@ -156,6 +163,8 @@ export default function CutiModal({ isOpen, onClose, userProfile }: CutiModalPro
                 />
               </div>
             </div>
+
+            <p>Hari Minggu tidak dihitung sebagai hari cuti.</p>
 
             <div className="form-group">
               <label><FileText size={16} /> {t.leaveReason}</label>

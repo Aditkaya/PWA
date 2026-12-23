@@ -102,6 +102,19 @@ class PermohonanController {
                 return;
             }
 
+            $start = \DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal_mulai);
+            $end = \DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal_selesai);
+            if (!$start || !$end || $start->format('Y-m-d') !== $tanggal_mulai || $end->format('Y-m-d') !== $tanggal_selesai || $end < $start) {
+                http_response_code(400);
+                echo json_encode(['message' => 'Rentang tanggal cuti tidak valid.']);
+                return;
+            }
+            if ($start == $end && $start->format('w') === '0') {
+                http_response_code(400);
+                echo json_encode(['message' => 'Hari Minggu tidak dihitung sebagai cuti. Pilih tanggal selain hari Minggu.']);
+                return;
+            }
+
             $initialStatus = 'Pending HRD';
             if ($karyawan_id) {
                 $stmtSpv = $pdo->prepare("SELECT nik_supervisor, supervisor FROM karyawans WHERE id = ?");

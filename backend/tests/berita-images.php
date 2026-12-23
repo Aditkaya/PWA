@@ -27,11 +27,15 @@ try {
     $controller = (new ReflectionClass(App\Http\Controllers\BeritaController::class))->newInstanceWithoutConstructor();
     $method = new ReflectionMethod($controller, 'buildImageUrl');
     $method->setAccessible(true);
-    check($method->invoke($controller, 'uploads/pamflet/test image.png') === '/uploads/pamflet/test%20image.png', 'API URL encodes spaces');
-    check($method->invoke($controller, 'uploads/pamflet/test%20image.png') === '/uploads/pamflet/test%20image.png', 'No double encoding');
-    check($method->invoke($controller, 'https://aypsis.ayp.co.id/storage/test.png') === '/storage/test.png', 'AYPSIS absolute URL uses mirror');
+    check($method->invoke($controller, 'uploads/pamflet/test image.png') === 'https://aypsis.ayp.co.id/uploads/pamflet/test%20image.png', 'API URL encodes spaces');
+    check($method->invoke($controller, 'uploads/pamflet/test%20image.png') === 'https://aypsis.ayp.co.id/uploads/pamflet/test%20image.png', 'No double encoding');
+    check($method->invoke($controller, 'https://aypsis.ayp.co.id/storage/test.png') === 'https://aypsis.ayp.co.id/storage/test.png', 'AYPSIS absolute URL preserved');
     check($method->invoke($controller, 'https://example.com/test.png') === 'https://example.com/test.png', 'External URLs preserved');
-    check($method->invoke($controller, 'missing pamflet.png', 'pamflet') === '/uploads/pamflet/missing%20pamflet.png', 'Legacy pamflet filename uses correct folder');
+    check($method->invoke($controller, 'missing pamflet.png', 'pamflet') === 'https://aypsis.ayp.co.id/uploads/pamflet/missing%20pamflet.png', 'Legacy pamflet filename uses correct folder');
+    check($method->invoke($controller, 'https://pwa.ayp.co.id/uploads/pamflet/old.png') === 'https://aypsis.ayp.co.id/uploads/pamflet/old.png', 'Legacy absolute PWA URLs repaired');
+    check($method->invoke($controller, '/uploads/berita/old.jpg', 'berita') === 'https://aypsis.ayp.co.id/uploads/berita/old.jpg', 'Old berita relative paths repaired');
+    check($method->invoke($controller, 'pamflet/old.png', 'pamflet') === 'https://aypsis.ayp.co.id/uploads/pamflet/old.png', 'Legacy folder prefix preserved');
+    check($method->invoke($controller, 'uploads/pamflet/pamflet_1797994381_6b2b378d878bb.png', 'pamflet') === 'https://aypsis.ayp.co.id/uploads/pamflet/pamflet_1797994381_6b2b378d878bb.png', 'Reported production image uses AYPSIS');
 
     if (isset($argv[1])) {
         putenv('AYPSIS_BASE_URL=' . $argv[1]);

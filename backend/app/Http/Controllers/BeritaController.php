@@ -135,48 +135,29 @@ class BeritaController
             return '';
         }
 
-        // Known AYPSIS URLs use the PWA mirror too; other origins remain unchanged.
+        $baseUrl = \App\Services\AypsisImageMirror::baseUrl();
+        $query = '';
         if (preg_match('#^https?://#i', $path)) {
-            if (strcasecmp((string) parse_url($path, PHP_URL_HOST), (string) parse_url(\App\Services\AypsisImageMirror::baseUrl(), PHP_URL_HOST)) !== 0) return $path;
+            $host = strtolower((string) parse_url($path, PHP_URL_HOST));
+            $aypsisHost = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
+            // Repair legacy absolute PWA URLs as well as relative database paths.
+            if (!in_array($host, [$aypsisHost, 'pwa.ayp.co.id'], true)) return $path;
+            $queryString = parse_url($path, PHP_URL_QUERY);
+            $query = $queryString !== null && $queryString !== false ? '?' . $queryString : '';
             $path = parse_url($path, PHP_URL_PATH) ?: '';
         }
 
         $cleanPath = ltrim(rawurldecode($path), '/');
-        $encode = static fn(string $value): string => implode('/', array_map('rawurlencode', explode('/', $value)));
-
-        $uploadBaseDir = defined('UPLOAD_BASE_DIR') ? rtrim(UPLOAD_BASE_DIR, '/') : null;
-        $aypsisPubDir  = defined('AYPSIS_PUBLIC_DIR') ? rtrim(AYPSIS_PUBLIC_DIR, '/') : '/var/www/aypsis/public';
-
-        // Kumpulkan semua base directory yang perlu dicek (unik)
-        $baseDirs = array_unique(array_filter([$uploadBaseDir, $aypsisPubDir]));
-
-        // Jika path sudah ada prefix uploads/ atau storage/,
-        // selalu kembalikan sebagai path relatif.
-        // Lazy mirror di api.php akan otomatis fetch dari AYPSIS_BASE_URL
-        // jika file belum ada secara lokal di PWA_BACKEND_UPLOADS_DIR.
-        if (str_starts_with($cleanPath, 'uploads/') || str_starts_with($cleanPath, 'storage/')) {
-            return $encode('/' . $cleanPath);
-        }
-
-        // Jika path hanya nama file atau subfolder tanpa prefix,
-        // coba berbagai direktori upload yang umum
-        $candidates = [
-            'uploads/pamflet/' . $cleanPath,
-            'uploads/berita/'  . $cleanPath,
-            'uploads/'         . $cleanPath,
-            'storage/'         . $cleanPath,
-        ];
-
-        foreach ($baseDirs as $base) {
-            foreach ($candidates as $candidate) {
-                if (file_exists($base . '/' . $candidate)) {
-                    return $encode('/' . $candidate);
-                }
+        if (!str_starts_with($cleanPath, 'uploads/') && !str_starts_with($cleanPath, 'storage/')) {
+            if (str_starts_with($cleanPath, 'pamflet/') || str_starts_with($cleanPath, 'berita/')) {
+                $cleanPath = 'uploads/' . $cleanPath;
+            } else {
+                $folder = strtolower(trim($type ?? '')) === 'pamflet' ? 'pamflet' : 'berita';
+                $cleanPath = 'uploads/' . $folder . '/' . $cleanPath;
             }
         }
 
-        // Legacy filename-only values must use the content's own upload folder.
-        $folder = strtolower(trim($type ?? '')) === 'pamflet' ? 'pamflet' : 'berita';
-        return $encode('/uploads/' . $folder . '/' . $cleanPath);
+        // Resolve on read for both old and new rows; no migration or local mirror required.
+        return $baseUrl . '/' . implode('/', array_map('rawurlencode', explode('/', $cleanPath))) . $query;
     }
 }

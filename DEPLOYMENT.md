@@ -113,16 +113,19 @@ Gambar berita dan pamflet yang diupload melalui sistem AYPSIS disimpan di
 `AYPSIS_PUBLIC_DIR/uploads/pamflet/`. Backend PWA akan otomatis menggunakan
 `AYPSIS_BASE_URL` sebagai fallback URL jika file tidak ditemukan secara lokal.
 
-Gambar AYPSIS dilayani melalui domain PWA; download dari AYPSIS dilakukan oleh
-backend dan tidak memerlukan konfigurasi CORS browser.
+`gambar_url` berita/pamflet memakai URL absolut `AYPSIS_BASE_URL` agar browser
+mengambil gambar langsung dari AYPSIS. Path relatif, nama file lama, dan URL lama
+berawalan `https://pwa.ayp.co.id/` dinormalisasi saat data dibaca di daftar maupun
+detail berita. Tidak perlu migrasi database atau salinan gambar di folder PWA.
 
 ### Diagnostik gambar berita/pamflet
 
 Jika `AYPSIS_BASE_URL` tidak diisi, backend memakai `https://aypsis.ayp.co.id`.
 Jika sudah ada konfigurasi lama di environment server atau `backend/.env`, pastikan
 nilainya juga menggunakan domain tersebut. Nilai environment server mendapat prioritas.
-URL `/uploads/` dan `/storage/` dilayani melalui PWA sehingga browser tidak perlu
-mengambil gambar dari AYPSIS secara langsung.
+Path `/uploads/` dan `/storage/` pada gambar berita/pamflet digabung dengan domain
+AYPSIS. Mirror PWA tetap tersedia untuk request lokal lama, tetapi tidak menjadi
+syarat untuk menampilkan berita/pamflet.
 
 Untuk mengambil contoh kolom `gambar`, URL `gambar_url`, URL sumber AYPSIS,
 respons HTTP sumber, dan validitas gambarnya, jalankan di server PWA:

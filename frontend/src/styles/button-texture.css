@@ -1,9 +1,9 @@
 /* A shared tactile surface, layered over each button's existing action color. */
-:where(button, [role="button"]) {
+:where(button, [role="button"]):not(:where(.bottom-nav *)) {
   position: relative;
 }
 
-:where(button, [role="button"]):not(.vs-3d-ribbon-btn--has-tire)::after,
+:where(button, [role="button"]):not(:where(.bottom-nav *)):not(.vs-3d-ribbon-btn--has-tire)::after,
 :where(button.vs-3d-ribbon-btn--has-tire)::before {
   content: '';
   position: absolute;
@@ -19,13 +19,13 @@
   opacity: 0.6;
 }
 
-:where(button:disabled, [role="button"][aria-disabled="true"])::after,
+:where(button:disabled, [role="button"][aria-disabled="true"]):not(:where(.bottom-nav *))::after,
 :where(button.vs-3d-ribbon-btn--has-tire:disabled)::before {
   opacity: 0.25;
 }
 
 @media print {
-  :where(button, [role="button"]):not(.vs-3d-ribbon-btn--has-tire)::after,
+  :where(button, [role="button"]):not(:where(.bottom-nav *)):not(.vs-3d-ribbon-btn--has-tire)::after,
   :where(button.vs-3d-ribbon-btn--has-tire)::before {
     display: none;
   }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuthStore } from '../store/auth.store'
 import api from '../services/axios'
 import './BirthdayGreeting.css'
@@ -13,6 +14,8 @@ interface BirthdayData {
 export default function BirthdayGreeting({ onPreviewAccess }: { onPreviewAccess: (allowed: boolean) => void }) {
   const userId = useAuthStore(state => state.user?.id)
   const [data, setData] = useState<BirthdayData | null>(null)
+  const displayedKey = useRef('')
+  const dismissedKey = useRef('')
 
   useEffect(() => {
     setData(null)
@@ -27,8 +30,14 @@ export default function BirthdayGreeting({ onPreviewAccess }: { onPreviewAccess:
       setData(previous => previous?.date === today ? previous : null)
       api.get('/birthday').then(response => {
         if (active) {
-          setData(response.data.data)
-          onPreviewAccess(response.data.data.can_preview === true)
+          const next: BirthdayData = response.data.data
+          const key = `birthday-seen:${userId}:${next.date}`
+          let seen = false
+          try { seen = localStorage.getItem(key) === '1' } catch { /* In-memory tracking still applies. */ }
+          const show = next.show && dismissedKey.current !== key && (!seen || displayedKey.current === key)
+          if (show) displayedKey.current = key
+          setData({ ...next, show })
+          onPreviewAccess(next.can_preview === true)
         }
       }).catch(() => { /* Greeting must not prevent use of the dashboard. */ })
     }
@@ -42,7 +51,15 @@ export default function BirthdayGreeting({ onPreviewAccess }: { onPreviewAccess:
     }
   }, [userId, onPreviewAccess])
 
-  return data?.show && data.name ? <BirthdayCard name={data.name} /> : null
+  useEffect(() => {
+    if (!data?.show || !userId) return
+    try { localStorage.setItem(`birthday-seen:${userId}:${data.date}`, '1') } catch { /* Storage may be unavailable. */ }
+  }, [data, userId])
+
+  return data?.show && data.name ? <BirthdayPreview name={data.name} preview={false} onClose={() => {
+    dismissedKey.current = `birthday-seen:${userId}:${data.date}`
+    setData({ ...data, show: false })
+  }} /> : null
 }
 
 function BirthdayCard({ name }: { name: string }) {
@@ -55,9 +72,9 @@ function BirthdayCard({ name }: { name: string }) {
   </section>
 }
 
-export function BirthdayPreview({ name, onClose }: { name: string; onClose: () => void }) {
+export function BirthdayPreview({ name, onClose, preview = true }: { name: string; onClose: () => void; preview?: boolean }) {
   const [animationKey, setAnimationKey] = useState(0)
-  return <div className="birthday-preview-overlay" onKeyDown={event => {
+  return createPortal(<div className="birthday-preview-overlay" onKeyDown={event => {
       if (event.key === 'Escape') onClose()
       if (event.key === 'Tab') {
         const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button')
@@ -72,10 +89,10 @@ export function BirthdayPreview({ name, onClose }: { name: string; onClose: () =
         }
       }
     }}>
-      <div className="birthday-preview-dialog" role="dialog" aria-modal="true" aria-label="Pratinjau kartu ulang tahun">
-        <div className="birthday-preview-heading"><span>Pratinjau khusus tim IT</span><button type="button" autoFocus onClick={onClose}>Tutup</button></div>
+      <div className="birthday-preview-dialog" role="dialog" aria-modal="true" aria-label={preview ? 'Pratinjau kartu ulang tahun' : 'Kartu ucapan ulang tahun'}>
+        <div className="birthday-preview-heading"><span>{preview ? 'Pratinjau khusus tim IT' : 'Ucapan ulang tahun'}</span><button type="button" autoFocus onClick={onClose}>Tutup</button></div>
         <BirthdayCard key={animationKey} name={name} />
-        <button type="button" className="birthday-replay" onClick={() => setAnimationKey(value => value + 1)}>Putar ulang animasi</button>
+        {preview && <button type="button" className="birthday-replay" onClick={() => setAnimationKey(value => value + 1)}>Putar ulang animasi</button>}
       </div>
-    </div>
+    </div>, document.body)
 }

@@ -89,9 +89,9 @@ export function BirthdayPreview({ name, onClose, preview = true }: { name: strin
         }
       }
     }}>
-      <div className="birthday-preview-dialog" role="dialog" aria-modal="true" aria-label={preview ? 'Pratinjau kartu ulang tahun' : 'Kartu ucapan ulang tahun'}>
+      <div key={animationKey} className="birthday-preview-dialog" role="dialog" aria-modal="true" aria-label={preview ? 'Pratinjau kartu ulang tahun' : 'Kartu ucapan ulang tahun'}>
         <div className="birthday-preview-heading"><span>{preview ? 'Pratinjau khusus tim IT' : 'Ucapan ulang tahun'}</span><button type="button" autoFocus onClick={onClose}>Tutup</button></div>
-        <BirthdayCard key={animationKey} name={name} />
+        <BirthdayCard name={name} />
         {preview && <button type="button" className="birthday-replay" onClick={() => setAnimationKey(value => value + 1)}>Putar ulang animasi</button>}
       </div>
     </div>, document.body)

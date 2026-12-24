@@ -11,13 +11,13 @@
 .birthday-preview-dialog .birthday-card { margin: 10px 0 0; }
 .birthday-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; }
 
-.birthday-preview-dialog { transform-origin: center; animation: birthday-card-enter 1100ms cubic-bezier(.25, .1, .25, 1) both; }
+.birthday-preview-dialog { transform-origin: center; animation: birthday-card-enter 1800ms cubic-bezier(.16, 1, .3, 1) both; }
 .birthday-preview-overlay { animation: birthday-overlay-enter 180ms ease-out both; }
 .birthday-replay { display: block; margin: 12px auto 0; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; font-size: 12px; cursor: pointer; }
 
 @keyframes birthday-card-enter {
-  from { opacity: 0; transform: scale(.2); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(.2) rotate(-720deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 
 @keyframes birthday-overlay-enter {

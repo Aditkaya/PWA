@@ -64,8 +64,11 @@ export default function BirthdayGreeting({ onPreviewAccess }: { onPreviewAccess:
 
 function BirthdayCard({ name }: { name: string }) {
   return <section className="birthday-card" aria-label={`Ucapan ulang tahun untuk ${name}`}>
+    <div className="birthday-card-ornament" aria-hidden="true">✦ <span>✧</span> ✦</div>
+    <div className="birthday-card-eyebrow">HARI ISTIMEWA UNTUK ANDA</div>
     <h2>SELAMAT ULANG TAHUN!</h2>
     <h3>{name}</h3>
+    <div className="birthday-card-divider" aria-hidden="true">✦</div>
     <p>Keluarga besar <strong>PT ALEXINDO YAKINPRIMA</strong> mengucapkan selamat ulang tahun kepada <strong>{name}</strong>.</p>
     <p>Semoga senantiasa diberikan kesehatan, kebahagiaan, kesuksesan, dan semangat dalam berkarya.</p>
     <p className="birthday-card-signature"><strong>Salam hangat,<br />Manajemen PT ALEXINDO YAKINPRIMA</strong></p>

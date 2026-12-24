@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 import { useAuthStore } from '../store/auth.store'
 import api from '../services/axios'
 import './BirthdayGreeting.css'
@@ -67,7 +68,6 @@ function BirthdayCard({ name }: { name: string }) {
     <div className="birthday-card-ornament" aria-hidden="true">✦ <span>✧</span> ✦</div>
     <div className="birthday-card-eyebrow">HARI ISTIMEWA UNTUK ANDA</div>
     <h2>SELAMAT ULANG TAHUN!</h2>
-    <h3>{name}</h3>
     <div className="birthday-card-divider" aria-hidden="true">✦</div>
     <p>Keluarga besar <strong>PT ALEXINDO YAKINPRIMA</strong> mengucapkan selamat ulang tahun kepada <strong>{name}</strong>.</p>
     <p>Semoga senantiasa diberikan kesehatan, kebahagiaan, kesuksesan, dan semangat dalam berkarya.</p>
@@ -93,7 +93,7 @@ export function BirthdayPreview({ name, onClose, preview = true }: { name: strin
       }
     }}>
       <div key={animationKey} className="birthday-preview-dialog" role="dialog" aria-modal="true" aria-label={preview ? 'Pratinjau kartu ulang tahun' : 'Kartu ucapan ulang tahun'}>
-        <div className="birthday-preview-heading"><span>{preview ? 'Pratinjau khusus tim IT' : 'Ucapan ulang tahun'}</span><button type="button" autoFocus onClick={onClose}>Tutup</button></div>
+        <div className="birthday-preview-heading"><span>{preview ? 'Pratinjau khusus tim IT' : 'Ucapan ulang tahun'}</span><button type="button" className="birthday-close" aria-label="Tutup kartu ucapan" autoFocus onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
         <BirthdayCard name={name} />
         {preview && <button type="button" className="birthday-replay" onClick={() => setAnimationKey(value => value + 1)}>Putar ulang animasi</button>}
       </div>

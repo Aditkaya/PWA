@@ -8,7 +8,8 @@ import { useModeStore } from '../store/mode.store'
 import { translations } from '../utils/translations'
 import { useToast } from '../contexts/ToastContext'
 import FaceRegistrationModal from '../components/FaceRegistrationModal'
-import BirthdayGreeting from '../components/BirthdayGreeting'
+import BirthdayGreeting, { BirthdayPreview } from '../components/BirthdayGreeting'
+import api from '../services/axios'
 import Snowfall from '../components/Snowfall'
 import { isDriver } from '../utils/driver'
 import { readApiJson } from '../utils/apiResponse'
@@ -27,6 +28,9 @@ export default function DashboardLayout() {
   const { showToast } = useToast()
 
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [canPreviewBirthday, setCanPreviewBirthday] = useState(false)
+  const [birthdayPreview, setBirthdayPreview] = useState<{ userId: number; name: string } | null>(null)
+  const [loadingBirthdayPreview, setLoadingBirthdayPreview] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const [userGroup, setUserGroup] = useState('')
   const [userPekerjaan, setUserPekerjaan] = useState('')
@@ -37,6 +41,20 @@ export default function DashboardLayout() {
   
   const { user } = useAuthStore()
   const driver = isDriver(user?.pekerjaan) || isDriver(userPekerjaan)
+
+  const openBirthdayPreview = async () => {
+    if (!user || loadingBirthdayPreview) return
+    setLoadingBirthdayPreview(true)
+    try {
+      const response = await api.get('/birthday/preview')
+      setBirthdayPreview({ userId: user.id, name: response.data.data.name })
+      setIsMenuOpen(false)
+    } catch {
+      showToast('Pratinjau gagal dimuat. Pastikan akun Anda memiliki akses tim IT dan coba lagi.', 'error')
+    } finally {
+      setLoadingBirthdayPreview(false)
+    }
+  }
 
   const fetchProfile = () => {
     if (user?.id) {
@@ -302,6 +320,16 @@ export default function DashboardLayout() {
                   </button>
                 )}
 
+                {canPreviewBirthday && <button
+                  type="button"
+                  onClick={openBirthdayPreview}
+                  disabled={loadingBirthdayPreview}
+                  style={{ padding: '10px 12px', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: loadingBirthdayPreview ? 'wait' : 'pointer', borderRadius: '8px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 500 }}
+                  onMouseEnter={event => { event.currentTarget.style.background = 'var(--glass-bg)' }}
+                  onMouseLeave={event => { event.currentTarget.style.background = 'transparent' }}
+                >
+                  {loadingBirthdayPreview ? 'Memuat kartu...' : 'Pratinjau kartu ulang tahun (IT)'}
+                </button>}
                 <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.1)', margin: '4px 0' }} />
                 <button 
                   onClick={handleClearAppCache}
@@ -328,7 +356,7 @@ export default function DashboardLayout() {
         </div>
       </header>
       <main className="main-content page-enter" key={location.pathname}>
-        <BirthdayGreeting key={user?.id} />
+        <BirthdayGreeting key={user?.id} onPreviewAccess={setCanPreviewBirthday} />
         <Outlet context={{ openFaceRegistration: () => setShowFaceRegistration(true), featurePermissions }} />
       </main>
       <nav className="bottom-nav">
@@ -368,6 +396,7 @@ export default function DashboardLayout() {
         )}
       </nav>
 
+      {birthdayPreview?.userId === user?.id && birthdayPreview && <BirthdayPreview name={birthdayPreview.name} onClose={() => setBirthdayPreview(null)} />}
       {/* Mandatory Face Registration Modal */}
       <FaceRegistrationModal 
         isOpen={showFaceRegistration && !isDriver(user?.pekerjaan) && !isDriver(userPekerjaan)}

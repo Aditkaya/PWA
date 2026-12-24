@@ -56,16 +56,26 @@ function BirthdayCard({ name }: { name: string }) {
 }
 
 export function BirthdayPreview({ name, onClose }: { name: string; onClose: () => void }) {
+  const [animationKey, setAnimationKey] = useState(0)
   return <div className="birthday-preview-overlay" onKeyDown={event => {
       if (event.key === 'Escape') onClose()
       if (event.key === 'Tab') {
-        event.preventDefault()
-        event.currentTarget.querySelector('button')?.focus()
+        const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button')
+        const first = buttons[0]
+        const last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
       }
     }}>
       <div className="birthday-preview-dialog" role="dialog" aria-modal="true" aria-label="Pratinjau kartu ulang tahun">
         <div className="birthday-preview-heading"><span>Pratinjau khusus tim IT</span><button type="button" autoFocus onClick={onClose}>Tutup</button></div>
-        <BirthdayCard name={name} />
+        <BirthdayCard key={animationKey} name={name} />
+        <button type="button" className="birthday-replay" onClick={() => setAnimationKey(value => value + 1)}>Putar ulang animasi</button>
       </div>
     </div>
 }

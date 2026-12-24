@@ -11,14 +11,23 @@
 .birthday-preview-dialog .birthday-card { margin: 10px 0 0; }
 .birthday-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; }
 
-.birthday-card { animation: birthday-card-enter 420ms cubic-bezier(.22, 1, .36, 1) both; }
+.birthday-card { animation: birthday-card-enter 750ms cubic-bezier(.22, 1, .36, 1) both; }
 .birthday-preview-overlay { animation: birthday-overlay-enter 180ms ease-out both; }
-.birthday-preview-dialog { animation: birthday-card-enter 420ms cubic-bezier(.22, 1, .36, 1) both; }
-.birthday-preview-dialog .birthday-card { animation: none; }
+.birthday-card > * { animation: birthday-content-enter 550ms ease-out both; }
+.birthday-card h2 { animation-delay: 120ms; }
+.birthday-card h3 { animation-delay: 220ms; }
+.birthday-card p { animation-delay: 320ms; }
+.birthday-card .birthday-card-signature { animation-delay: 440ms; }
+.birthday-replay { display: block; margin: 12px auto 0; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; font-size: 12px; cursor: pointer; }
 
 @keyframes birthday-card-enter {
-  from { opacity: 0; transform: translateY(14px) scale(.97); }
+  from { opacity: 0; transform: translateY(24px) scale(.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes birthday-content-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes birthday-overlay-enter {
@@ -27,5 +36,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .birthday-card, .birthday-preview-overlay, .birthday-preview-dialog { animation: none; }
+  .birthday-card, .birthday-card > *, .birthday-preview-overlay, .birthday-preview-dialog { animation: none; }
 }

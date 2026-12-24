@@ -54,8 +54,7 @@ export default function BirthdayGreeting() {
   }
 
   const card = (name: string) => <section className="birthday-card" aria-label={`Ucapan ulang tahun untuk ${name}`}>
-    <div className="birthday-card-decoration" aria-hidden="true">🎉 🎂 🎈</div>
-    <h2>SELAMAT ULANG TAHUN! 🎉</h2>
+    <h2>SELAMAT ULANG TAHUN!</h2>
     <h3>{name}</h3>
     <p>Keluarga besar <strong>PT ALEXINDO YAKINPRIMA</strong> mengucapkan selamat ulang tahun kepada <strong>{name}</strong>.</p>
     <p>Semoga senantiasa diberikan kesehatan, kebahagiaan, kesuksesan, dan semangat dalam berkarya.</p>
@@ -65,7 +64,7 @@ export default function BirthdayGreeting() {
   return <>
     {data?.show && data.name && card(data.name)}
     {data?.can_preview && <div className="birthday-preview-tools">
-      <button type="button" onClick={preview} disabled={loading}>{loading ? 'Memuat kartu...' : '🎂 Pratinjau kartu ulang tahun (IT)'}</button>
+      <button type="button" onClick={preview} disabled={loading}>{loading ? 'Memuat kartu...' : 'Pratinjau kartu ulang tahun (IT)'}</button>
       {error && <p role="alert">{error}</p>}
     </div>}
     {previewName && <div className="birthday-preview-overlay" onKeyDown={event => {

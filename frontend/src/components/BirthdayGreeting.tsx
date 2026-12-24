@@ -20,8 +20,11 @@ export default function BirthdayGreeting({ onPreviewAccess }: { onPreviewAccess:
     if (!userId) return
     let active = true
     const refresh = () => {
-      // Hide yesterday's greeting before checking the server again.
-      setData(null)
+      // Keep today's card mounted so background checks do not replay its entrance.
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(new Date())
+      setData(previous => previous?.date === today ? previous : null)
       api.get('/birthday').then(response => {
         if (active) {
           setData(response.data.data)

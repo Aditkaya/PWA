@@ -348,6 +348,12 @@ if ($uri === '/api/karyawans/search' && $method === 'GET') {
     exit();
 }
 
+if (($uri === '/api/birthday' || $uri === '/api/birthday/preview') && $method === 'GET') {
+    require_once __DIR__ . '/../app/Http/Controllers/BirthdayController.php';
+    (new \App\Http\Controllers\BirthdayController())->show($uri === '/api/birthday/preview');
+    exit();
+}
+
 if ($uri === '/api/profile' && $method === 'GET') {
     require_once __DIR__ . '/../app/Http/Controllers/ProfileController.php';
     $controller = new \App\Http\Controllers\ProfileController();

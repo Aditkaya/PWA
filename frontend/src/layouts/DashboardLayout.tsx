@@ -8,6 +8,7 @@ import { useModeStore } from '../store/mode.store'
 import { translations } from '../utils/translations'
 import { useToast } from '../contexts/ToastContext'
 import FaceRegistrationModal from '../components/FaceRegistrationModal'
+import BirthdayGreeting from '../components/BirthdayGreeting'
 import Snowfall from '../components/Snowfall'
 import { isDriver } from '../utils/driver'
 import { readApiJson } from '../utils/apiResponse'
@@ -327,6 +328,7 @@ export default function DashboardLayout() {
         </div>
       </header>
       <main className="main-content page-enter" key={location.pathname}>
+        <BirthdayGreeting key={user?.id} />
         <Outlet context={{ openFaceRegistration: () => setShowFaceRegistration(true), featurePermissions }} />
       </main>
       <nav className="bottom-nav">

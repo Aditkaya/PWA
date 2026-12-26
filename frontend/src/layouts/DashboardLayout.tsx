@@ -10,7 +10,6 @@ import { useToast } from '../contexts/ToastContext'
 import FaceRegistrationModal from '../components/FaceRegistrationModal'
 import BirthdayGreeting, { BirthdayPreview } from '../components/BirthdayGreeting'
 import api from '../services/axios'
-import Snowfall from '../components/Snowfall'
 import { isDriver } from '../utils/driver'
 import { readApiJson } from '../utils/apiResponse'
 import { FileText } from 'lucide-react'
@@ -145,7 +144,6 @@ export default function DashboardLayout() {
   
   return (
     <div className={`layout-container${driver ? ' driver-layout' : ''}`}>
-      <Snowfall />
       <header className="navbar" style={{ position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <img src="/logo.png" alt="Logo" style={{ height: '42px', objectFit: 'contain' }} />

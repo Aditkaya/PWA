@@ -1,0 +1,64 @@
+.workflow-icon {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.workflow-icon__surface {
+  fill: currentColor;
+  fill-opacity: 0.1;
+}
+
+.workflow-icon__reminder,
+.workflow-icon__gear {
+  transform-origin: 12px 12px;
+}
+
+.workflow-icon__clock-hand {
+  transform-origin: 17px 17px;
+}
+
+.btn-leave:not(:disabled) .workflow-icon__reminder {
+  animation: workflow-reminder 3s ease-in-out infinite;
+}
+
+.btn-leave:not(:disabled) .workflow-icon__clock-hand {
+  animation: workflow-turn 5s linear infinite;
+}
+
+.btn-leave:not(:disabled) .workflow-icon__gear {
+  animation: workflow-turn 10s linear infinite;
+}
+
+.workflow-icon__check {
+  stroke-dasharray: 1;
+}
+
+.btn-leave:not(:disabled) .workflow-icon__check {
+  animation: workflow-check-draw 3s ease-in-out infinite;
+}
+
+@keyframes workflow-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes workflow-reminder {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-35deg); }
+  70% { transform: rotate(8deg); }
+}
+
+@keyframes workflow-check-draw {
+  0%, 10% { stroke-dashoffset: 1; opacity: 0; }
+  15% { opacity: 1; }
+  50%, 85% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-icon__reminder,
+  .workflow-icon__clock-hand,
+  .workflow-icon__gear,
+  .workflow-icon__check {
+    animation: none !important;
+  }
+}

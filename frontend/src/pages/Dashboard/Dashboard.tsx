@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
-import { Clock, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
+import { Clock, AlertCircle, Info, XCircle, ScanFace, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
 import CheckInIcon from '../../components/CheckInIcon'
@@ -10,6 +10,7 @@ import PermitIcon from '../../components/PermitIcon'
 import SickLeaveIcon from '../../components/SickLeaveIcon'
 import HalfDayLeaveIcon from '../../components/HalfDayLeaveIcon'
 import AnnualLeaveIcon from '../../components/AnnualLeaveIcon'
+import WorkflowIcon from '../../components/WorkflowIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -800,13 +801,13 @@ export default function Dashboard() {
                   )}
                   {fp('lupa_absen') && (
                     <button className="btn-leave" onClick={() => setIsLupaAbsenModalOpen(true)}>
-                      <Clock size={20} strokeWidth={1.5} />
+                      <WorkflowIcon kind="forgot" />
                       <span>Lupa Absen</span>
                     </button>
                   )}
                   {isHrdOrSpv && fp('perencanaan_lembur') && (
                     <button className="btn-leave" onClick={() => setIsPerencanaanModalOpen(true)}>
-                      <CalendarClock size={20} strokeWidth={1.5} />
+                      <WorkflowIcon kind="overtime" />
                       <span>Perencanaan Lembur</span>
                     </button>
                   )}
@@ -828,7 +829,7 @@ export default function Dashboard() {
                           {pendingApprovalCount}
                         </div>
                       )}
-                      <ClipboardCheck size={20} strokeWidth={1.5} />
+                      <WorkflowIcon kind="approval" />
                       <span>Approval Karyawan</span>
                     </button>
                   )}
@@ -838,7 +839,7 @@ export default function Dashboard() {
                       className="btn-leave"
                       onClick={() => navigate('/it/admin')}
                     >
-                      <Shield size={20} strokeWidth={1.5} color="#6366f1" />
+                      <WorkflowIcon kind="admin" />
                       <span>IT Admin</span>
                     </button>
                   )}

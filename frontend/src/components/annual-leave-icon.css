@@ -16,11 +16,11 @@
   transform-origin: 9px 21px;
 }
 
-.btn-leave:not(:disabled) .annual-leave-icon__sun {
+.btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .annual-leave-icon__sun {
   animation: annual-leave-sun-turn 12s linear infinite;
 }
 
-.btn-leave:not(:disabled) .annual-leave-icon__suitcase {
+.btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .annual-leave-icon__suitcase {
   animation: annual-leave-suitcase-sway 2.8s ease-in-out infinite;
 }
 

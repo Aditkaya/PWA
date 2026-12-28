@@ -13,20 +13,16 @@
   transform-origin: 12px 12px;
 }
 
-.btn-leave:not(:disabled) .half-day-leave-icon__minute {
+.btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .half-day-leave-icon__minute {
   animation: half-day-minute-turn 6s linear infinite;
 }
 
-.btn-leave:not(:disabled) .half-day-leave-icon__hour {
+.btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .half-day-leave-icon__hour {
   animation: half-day-hour-turn 36s linear infinite;
 }
 
-.btn-leave:not(:disabled) .half-day-leave-icon__half {
-  animation: half-day-highlight 3s ease-in-out infinite;
-}
-
 .btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .half-day-leave-icon__half {
-  opacity: 0.35;
+  animation: half-day-highlight 3s ease-in-out infinite;
 }
 
 @keyframes half-day-minute-turn {

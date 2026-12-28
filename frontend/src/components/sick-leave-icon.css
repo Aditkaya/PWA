@@ -18,12 +18,8 @@
   opacity: 0.12;
 }
 
-.btn-leave:not(:disabled) .sick-leave-icon__medical {
-  animation: sick-leave-pulse 2s ease-in-out infinite;
-}
-
-.btn-leave:not(:disabled) .sick-leave-icon__halo {
-  animation: sick-leave-glow 2s ease-in-out infinite;
+.btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .sick-leave-icon__halo {
+  animation: sick-leave-glow 1.6s ease-in-out infinite;
 }
 
 .btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .sick-leave-icon__medical {

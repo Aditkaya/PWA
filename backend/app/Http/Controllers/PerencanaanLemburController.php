@@ -67,15 +67,24 @@ class PerencanaanLemburController {
             
             $pdo->beginTransaction();
             
-            $stmt = $pdo->prepare("INSERT INTO perencanaan_lemburs (karyawan_id, tanggal, jam_mulai, jam_selesai, keterangan, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())");
+            $stmtKaryawan = $pdo->prepare("SELECT nik FROM karyawans WHERE id = ?");
+            $stmt = $pdo->prepare("INSERT INTO perencanaan_lemburs (karyawan_id, nik, tanggal, jam_mulai, jam_selesai, keterangan, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())");
             
             foreach ($karyawan_ids as $kid) {
-                $stmt->execute([$kid, $tanggal, $jam_mulai, $jam_selesai, $keterangan, $user_id]);
+                $stmtKaryawan->execute([$kid]);
+                $karyawan = $stmtKaryawan->fetch(PDO::FETCH_ASSOC);
+                if (!$karyawan || $karyawan['nik'] === null || trim((string)$karyawan['nik']) === '') {
+                    $pdo->rollBack();
+                    http_response_code(422);
+                    echo json_encode(['message' => 'Karyawan tidak ditemukan atau NIK karyawan belum diisi.']);
+                    return;
+                }
+                $stmt->execute([$kid, (string)$karyawan['nik'], $tanggal, $jam_mulai, $jam_selesai, $keterangan, $user_id]);
             }
             
             $pdo->commit();
 
-            require_once __DIR__ . '/../Helpers/OvertimeValidator.php';
+            require_once __DIR__ . '/../../Helpers/OvertimeValidator.php';
             foreach ($karyawan_ids as $kid) {
                 \App\Helpers\OvertimeValidator::checkAndCreateApproval($kid, $tanggal);
             }
@@ -83,7 +92,7 @@ class PerencanaanLemburController {
             echo json_encode(['message' => 'Perencanaan lembur berhasil disimpan']);
             
         } catch (\Exception $e) {
-            if ($pdo->inTransaction()) {
+            if (isset($pdo) && $pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             http_response_code(500);
@@ -101,7 +110,7 @@ class PerencanaanLemburController {
         try {
             $pdo = Database::getConnection();
             $stmt = $pdo->prepare("
-                SELECT p.*, k.nama_lengkap, k.nik, k.pekerjaan 
+                SELECT p.*, k.nama_lengkap, COALESCE(NULLIF(p.nik, ''), k.nik) AS nik, k.pekerjaan
                 FROM perencanaan_lemburs p 
                 LEFT JOIN karyawans k ON p.karyawan_id = k.id 
                 WHERE p.created_by = ? 
@@ -139,7 +148,7 @@ class PerencanaanLemburController {
             $stmtCheck->execute([$id]);
             $row = $stmtCheck->fetch(PDO::FETCH_ASSOC);
             if ($row) {
-                require_once __DIR__ . '/../Helpers/OvertimeValidator.php';
+                require_once __DIR__ . '/../../Helpers/OvertimeValidator.php';
                 \App\Helpers\OvertimeValidator::checkAndCreateApproval($row['karyawan_id'], $row['tanggal']);
             }
 

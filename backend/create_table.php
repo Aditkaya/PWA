@@ -8,6 +8,7 @@ try {
     $sql = "CREATE TABLE IF NOT EXISTS `perencanaan_lemburs` (
         `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         `karyawan_id` bigint(20) unsigned NOT NULL,
+        `nik` varchar(255) DEFAULT NULL,
         `tanggal` date NOT NULL,
         `jam_mulai` varchar(10) DEFAULT NULL,
         `jam_selesai` varchar(10) DEFAULT NULL,

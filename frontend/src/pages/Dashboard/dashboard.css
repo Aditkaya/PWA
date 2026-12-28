@@ -19,16 +19,41 @@
   --button-accent: #6ee7b7;
 }
 
-.check-in-icon {
+.check-in-icon,
+.check-out-icon {
   flex-shrink: 0;
   overflow: visible;
 }
 
-.check-in-icon__door {
+.check-in-icon__door,
+.check-out-icon__door {
   fill: currentColor;
   fill-opacity: 0.12;
   transform-box: fill-box;
   transform-origin: right center;
+}
+
+.check-out-icon__door {
+  transform-origin: left center;
+}
+
+.check-out:not(:disabled) .check-out-icon__arrow {
+  animation: check-out-exit 850ms ease-in-out 1;
+}
+
+.check-out:not(:disabled):is(:hover, :focus-visible, :active) .check-out-icon__arrow {
+  animation: check-out-exit 1.2s ease-in-out infinite;
+}
+
+.check-out:not(:disabled):is(:hover, :focus-visible, :active) .check-out-icon__door {
+  animation: check-in-door 1.2s ease-in-out infinite;
+}
+
+@keyframes check-out-exit {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  45% { transform: translateX(2px); opacity: 1; }
+  65% { transform: translateX(4px); opacity: 0; }
+  66% { transform: translateX(-2px); opacity: 0; }
 }
 
 .check-in:not(:disabled) .check-in-icon__arrow {
@@ -57,7 +82,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dashboard .check-in .check-in-icon__arrow,
-  .dashboard .check-in .check-in-icon__door {
+  .dashboard .check-in .check-in-icon__door,
+  .dashboard .check-out .check-out-icon__arrow,
+  .dashboard .check-out .check-out-icon__door {
     animation: none;
   }
 }

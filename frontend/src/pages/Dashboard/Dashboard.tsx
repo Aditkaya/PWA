@@ -4,6 +4,7 @@ import { Clock, Coffee, LogOut, LogIn, CalendarDays, Sun, Plane, AlertCircle, In
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
 import CheckInIcon from '../../components/CheckInIcon'
+import CheckOutIcon from '../../components/CheckOutIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -687,7 +688,7 @@ export default function Dashboard() {
               disabled={hasFullDayLeave || !todayCheckIn || !!todayCheckOut || (userProfile && userProfile.is_face_verified === false)}
               onClick={() => handleAttendanceClick('Pulang')}
             >
-              <Clock size={20} strokeWidth={1.5} />
+              <CheckOutIcon completed={!!todayCheckOut} />
               <span>{todayCheckOut ? `${t.pulang}: ${todayCheckOut.time}` : t.checkOut}</span>
             </button>
             <button 

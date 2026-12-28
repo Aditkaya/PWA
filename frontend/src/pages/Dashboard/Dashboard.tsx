@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
-import { Clock, Coffee, LogOut, LogIn, CalendarDays, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
+import { Clock, LogOut, LogIn, CalendarDays, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
 import CheckInIcon from '../../components/CheckInIcon'
 import CheckOutIcon from '../../components/CheckOutIcon'
+import BreakIcon from '../../components/BreakIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -696,7 +697,7 @@ export default function Dashboard() {
               disabled={isBreakLockedByTime || hasFullDayLeave || !todayCheckIn || !!todayBreakOut || !!todayBreakIn || !!todayCheckOut || (userProfile && userProfile.is_face_verified === false)}
               onClick={() => handleAttendanceClick('Istirahat Keluar')}
             >
-              <Coffee size={20} strokeWidth={1.5} />
+              <BreakIcon direction="out" completed={!!todayBreakOut} />
               <span>{todayBreakOut ? `${t.istirahat}: ${todayBreakOut.time}` : t.breakOut}</span>
             </button>
             <button 
@@ -704,7 +705,7 @@ export default function Dashboard() {
               disabled={isBreakLockedByTime || hasFullDayLeave || !todayBreakOut || !!todayBreakIn || (userProfile && userProfile.is_face_verified === false)}
               onClick={() => handleAttendanceClick('Istirahat Masuk')}
             >
-              <Coffee size={20} strokeWidth={1.5} />
+              <BreakIcon direction="in" completed={!!todayBreakIn} />
               <span>{todayBreakIn ? `${t.kembali}: ${todayBreakIn.time}` : t.breakIn}</span>
             </button>
             <button 

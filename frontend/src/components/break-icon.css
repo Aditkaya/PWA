@@ -1,0 +1,47 @@
+.break-icon {
+  flex-shrink: 0;
+  overflow: visible;
+  --break-travel: 2px;
+}
+
+.break-icon--in {
+  --break-travel: -2px;
+}
+
+.break-icon__cup {
+  fill: currentColor;
+  fill-opacity: 0.12;
+}
+
+.btn-attendance:not(:disabled) .break-icon:not(.break-icon--completed) .break-icon__steam {
+  animation: break-steam-rise 1s ease-in-out 1;
+}
+
+.btn-attendance:not(:disabled) .break-icon__arrow {
+  animation: break-arrow-move 850ms ease-in-out 1;
+}
+
+.btn-attendance:not(:disabled):is(:hover, :focus-visible, :active) .break-icon:not(.break-icon--completed) .break-icon__steam {
+  animation: break-steam-rise 1.6s ease-in-out infinite;
+}
+
+.btn-attendance:not(:disabled):is(:hover, :focus-visible, :active) .break-icon__arrow {
+  animation: break-arrow-move 1.2s ease-in-out infinite;
+}
+
+@keyframes break-steam-rise {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  55% { transform: translateY(-2px); opacity: 0.3; }
+}
+
+@keyframes break-arrow-move {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  50% { transform: translateX(var(--break-travel)); opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard .btn-attendance .break-icon .break-icon__steam,
+  .dashboard .btn-attendance .break-icon .break-icon__arrow {
+    animation: none !important;
+  }
+}

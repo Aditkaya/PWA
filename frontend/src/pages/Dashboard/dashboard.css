@@ -19,6 +19,49 @@
   --button-accent: #6ee7b7;
 }
 
+.check-in-icon {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.check-in-icon__door {
+  fill: currentColor;
+  fill-opacity: 0.12;
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+
+.check-in:not(:disabled) .check-in-icon__arrow {
+  animation: check-in-enter 850ms ease-in-out 1;
+}
+
+.check-in:not(:disabled):is(:hover, :focus-visible, :active) .check-in-icon__arrow {
+  animation: check-in-enter 1.2s ease-in-out infinite;
+}
+
+.check-in:not(:disabled):is(:hover, :focus-visible, :active) .check-in-icon__door {
+  animation: check-in-door 1.2s ease-in-out infinite;
+}
+
+@keyframes check-in-enter {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  45% { transform: translateX(3px); opacity: 1; }
+  65% { transform: translateX(5px); opacity: 0; }
+  66% { transform: translateX(-3px); opacity: 0; }
+}
+
+@keyframes check-in-door {
+  0%, 100% { transform: scaleX(1); }
+  45%, 65% { transform: scaleX(0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard .check-in .check-in-icon__arrow,
+  .dashboard .check-in .check-in-icon__door {
+    animation: none;
+  }
+}
+
 .dashboard .check-out {
   --button-rgb: 239, 68, 68;
   --button-accent: #fca5a5;

@@ -3,6 +3,7 @@ import { useOutletContext, useNavigate } from 'react-router-dom'
 import { Clock, Coffee, LogOut, LogIn, CalendarDays, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
+import CheckInIcon from '../../components/CheckInIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -678,7 +679,7 @@ export default function Dashboard() {
               disabled={hasFullDayLeave || !!todayCheckIn || (userProfile && userProfile.is_face_verified === false)}
               onClick={() => handleAttendanceClick('Masuk')}
             >
-              <Clock size={20} strokeWidth={1.5} />
+              <CheckInIcon completed={!!todayCheckIn} />
               <span>{todayCheckIn ? `${t.masuk}: ${todayCheckIn.time}` : t.checkIn}</span>
             </button>
             <button 

@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
-import { Clock, LogOut, LogIn, CalendarDays, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
+import { Clock, CalendarDays, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
 import CheckInIcon from '../../components/CheckInIcon'
 import CheckOutIcon from '../../components/CheckOutIcon'
 import BreakIcon from '../../components/BreakIcon'
+import PermitIcon from '../../components/PermitIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -713,7 +714,7 @@ export default function Dashboard() {
               disabled={hasFullDayLeave || !todayCheckIn || isCurrentlyOnPermit || !!todayCheckOut || (userProfile && userProfile.is_face_verified === false)}
               onClick={() => handleAttendanceClick('Izin Keluar')}
             >
-              <LogOut size={20} strokeWidth={1.5} />
+              <PermitIcon direction="out" completed={isCurrentlyOnPermit} />
               <span>{lastPermitOut ? `${t.keluar}: ${lastPermitOut.time}` : t.permitOut}</span>
             </button>
             <button 
@@ -721,7 +722,7 @@ export default function Dashboard() {
               disabled={hasFullDayLeave || !isCurrentlyOnPermit || (userProfile && userProfile.is_face_verified === false)}
               onClick={() => handleAttendanceClick('Izin Masuk')}
             >
-              <LogIn size={20} strokeWidth={1.5} />
+              <PermitIcon direction="in" completed={!isCurrentlyOnPermit && !!lastPermitIn} />
               <span>{lastPermitIn ? `${t.kembali}: ${lastPermitIn.time}` : t.permitIn}</span>
             </button>
           </>

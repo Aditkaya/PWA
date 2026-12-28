@@ -1,0 +1,49 @@
+.permit-icon {
+  flex-shrink: 0;
+  overflow: visible;
+  --permit-travel: 2px;
+}
+
+.permit-icon--in {
+  --permit-travel: -2px;
+}
+
+.permit-icon__pass,
+.permit-icon__gate {
+  fill: currentColor;
+  fill-opacity: 0.12;
+}
+
+.permit-icon__gate {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.btn-attendance:not(:disabled) .permit-icon__arrow {
+  animation: permit-arrow-travel 850ms ease-in-out 1;
+}
+
+.btn-attendance:not(:disabled):is(:hover, :focus-visible, :active) .permit-icon__arrow {
+  animation: permit-arrow-travel 1.2s ease-in-out infinite;
+}
+
+.btn-attendance:not(:disabled):is(:hover, :focus-visible, :active) .permit-icon:not(.permit-icon--completed) .permit-icon__gate {
+  animation: permit-gate-open 1.2s ease-in-out infinite;
+}
+
+@keyframes permit-arrow-travel {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  50% { transform: translateX(var(--permit-travel)); opacity: 0.35; }
+}
+
+@keyframes permit-gate-open {
+  0%, 100% { transform: scaleX(1); }
+  45%, 65% { transform: scaleX(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .permit-icon__arrow,
+  .permit-icon__gate {
+    animation: none !important;
+  }
+}

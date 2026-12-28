@@ -1,0 +1,39 @@
+.sick-leave-icon {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.sick-leave-icon__paper {
+  fill: currentColor;
+  fill-opacity: 0.08;
+}
+
+.sick-leave-icon__medical {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sick-leave-icon__halo {
+  fill: currentColor;
+  opacity: 0.12;
+}
+
+.btn-leave:not(:disabled) .sick-leave-icon__medical {
+  animation: sick-leave-pulse 950ms ease-in-out 1;
+}
+
+.btn-leave:not(:disabled):is(:hover, :focus-visible, :active) .sick-leave-icon__medical {
+  animation: sick-leave-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes sick-leave-pulse {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.16); }
+  65% { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sick-leave-icon__medical {
+    animation: none !important;
+  }
+}

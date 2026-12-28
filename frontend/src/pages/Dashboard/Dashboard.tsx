@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
-import { Clock, CalendarDays, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
+import { Clock, Sun, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
 import CheckInIcon from '../../components/CheckInIcon'
 import CheckOutIcon from '../../components/CheckOutIcon'
 import BreakIcon from '../../components/BreakIcon'
 import PermitIcon from '../../components/PermitIcon'
+import SickLeaveIcon from '../../components/SickLeaveIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -767,7 +768,7 @@ export default function Dashboard() {
                       setIzinModalType('Izin Sakit')
                       setIsIzinModalOpen(true)
                     }}>
-                      <CalendarDays size={20} strokeWidth={1.5} />
+                      <SickLeaveIcon />
                       <span>{t.fullDayPermit}</span>
                     </button>
                   )}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
-import { Clock, Plane, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
+import { Clock, AlertCircle, Info, XCircle, ScanFace, ClipboardCheck, CalendarClock, Shield, WifiOff, RefreshCw, Megaphone } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store'
 import CameraModal from '../../components/CameraModal'
 import CheckInIcon from '../../components/CheckInIcon'
@@ -9,6 +9,7 @@ import BreakIcon from '../../components/BreakIcon'
 import PermitIcon from '../../components/PermitIcon'
 import SickLeaveIcon from '../../components/SickLeaveIcon'
 import HalfDayLeaveIcon from '../../components/HalfDayLeaveIcon'
+import AnnualLeaveIcon from '../../components/AnnualLeaveIcon'
 import IzinModal from '../../components/IzinModal'
 import CutiModal from '../../components/CutiModal'
 import PermitOutModal from '../../components/PermitOutModal'
@@ -793,7 +794,7 @@ export default function Dashboard() {
                         }
                       }}
                     >
-                      <Plane size={20} strokeWidth={1.5} />
+                      <AnnualLeaveIcon />
                       <span>{t.annualLeave}</span>
                     </button>
                   )}

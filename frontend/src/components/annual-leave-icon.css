@@ -1,0 +1,43 @@
+.annual-leave-icon {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.annual-leave-icon__body {
+  fill: currentColor;
+  fill-opacity: 0.12;
+}
+
+.annual-leave-icon__sun {
+  transform-origin: 18px 6px;
+}
+
+.annual-leave-icon__suitcase {
+  transform-origin: 9px 21px;
+}
+
+.btn-leave:not(:disabled) .annual-leave-icon__sun {
+  animation: annual-leave-sun-turn 12s linear infinite;
+}
+
+.btn-leave:not(:disabled) .annual-leave-icon__suitcase {
+  animation: annual-leave-suitcase-sway 2.8s ease-in-out infinite;
+}
+
+@keyframes annual-leave-sun-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes annual-leave-suitcase-sway {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-1px) rotate(-6deg); }
+  50% { transform: translateY(0) rotate(0deg); }
+  75% { transform: translateY(-1px) rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annual-leave-icon__sun,
+  .annual-leave-icon__suitcase {
+    animation: none !important;
+  }
+}
